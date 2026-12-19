@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { View, Text, Image, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SLOTS, DAYS } from "../src/constants";
-import { loadPrefs, savePrefs, loadBudgets, saveBudgets } from "../src/storage";
+import { loadPrefs, savePrefs, loadBudgets, saveBudgets, loadOptions, saveOptions } from "../src/storage";
 import { DEFAULT_TIME_BUDGETS } from "../src/rules";
 import { fetchOptions, fetchRatings, logMealSelection, rateMeal, clearCart } from "../src/api";
 import { MealSlot } from "../src/components/MealSlot";
@@ -21,6 +21,7 @@ export default function MealPlanner() {
   const [prefs,     setPrefs]     = useState({ selections: {} });
   // Option lists keyed like selections: "day0_breakfast", "special_dinner", ...
   const [slotState, setSlotState] = useState({});
+  const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
   const [budgets,   setBudgets]   = useState(DEFAULT_TIME_BUDGETS); // max minutes per slot
   const [cartOpen,  setCartOpen]  = useState(false);
@@ -40,6 +41,12 @@ export default function MealPlanner() {
   }, []);
 
   useEffect(() => { loadBudgets().then(setBudgets); }, []);
+
+  // Keep suggestions between sessions (the load finishes before we start saving, so it can't overwrite them with empty).
+  useEffect(() => {
+    loadOptions().then(saved => { setSlotState(prev => ({ ...saved, ...prev })); setOptionsLoaded(true); });
+  }, []);
+  useEffect(() => { if (optionsLoaded) saveOptions(slotState); }, [slotState, optionsLoaded]);
 
   function handleBudget(slotKey, minutes) {
     const next = { ...budgets, [slotKey]: minutes };

@@ -55,7 +55,7 @@ src/constants.js             SLOTS, DAYS, model/API constants
 src/rules.js                 rules + staples + default time budgets (gear icon popup, feeds prompts)
 src/plan.js                  plan helpers: slot labels, applying swaps
 src/prompts.js               system/user prompt builders (profile built from rules.js)
-src/storage.js               loadPrefs, savePrefs, loadBudgets, saveBudgets (AsyncStorage; time limits key `meze_time_budgets`)
+src/storage.js               loadPrefs, savePrefs, loadBudgets, saveBudgets, loadOptions, saveOptions (AsyncStorage; keys `meze_time_budgets`, `meze_slot_options` = saved suggestions)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
 src/styles.js                colors + StyleSheet
 src/components/MealSlot.jsx
