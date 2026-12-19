@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { optimizePlan } from "../api";
-import { planLabel, planStats, applyChanges, dayOf } from "../plan";
+import { planLabel, applyChanges, dayOf } from "../plan";
 import { styles } from "../styles";
-
-function Stats({ label, stats }) {
-  return (
-    <Text style={styles.cartFor}>
-      {label}: {stats.meals} meals · ≈{stats.ingredients} fresh ingredients · {stats.conflicts} once-a-day clash{stats.conflicts === 1 ? "" : "es"}
-    </Text>
-  );
-}
 
 export function OptimizePlan({ selections, onApply }) {
   const [result,  setResult]  = useState(null); // { summary, changes, forSelections }
@@ -49,8 +41,6 @@ export function OptimizePlan({ selections, onApply }) {
             Looks at everything you've picked and suggests swaps that cut the number of different fresh ingredients
             and fix any once-a-day clashes.
           </Text>
-          <View style={{ height: 8 }} />
-          <Stats label="Now" stats={planStats(selections)} />
           <View style={{ height: 12 }} />
         </>
       )}
@@ -67,9 +57,6 @@ export function OptimizePlan({ selections, onApply }) {
       {!loading && result && !stale && (
         <>
           {result.summary ? <Text style={styles.shopItem}>{result.summary}</Text> : null}
-          <View style={{ height: 8 }} />
-          <Stats label="Before" stats={planStats(selections)} />
-          <Stats label="After" stats={planStats(final)} />
 
           {result.changes.length === 0 && <Text style={[styles.shopItem, { marginTop: 12 }]}>Your plan is already tight. No swaps needed.</Text>}
 

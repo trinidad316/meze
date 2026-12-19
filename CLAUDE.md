@@ -53,7 +53,7 @@ app/_layout.jsx              root layout (expo-router)
 app/index.jsx                MealPlanner screen — imports from src/
 src/constants.js             SLOTS, DAYS, model/API constants
 src/rules.js                 rules + staples (gear icon popup, feeds prompts)
-src/plan.js                  plan helpers: labels, ingredient counts, once-a-day clash check
+src/plan.js                  plan helpers: slot labels, applying swaps
 src/prompts.js               system/user prompt builders (profile built from rules.js)
 src/storage.js               loadPrefs, savePrefs (AsyncStorage)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
