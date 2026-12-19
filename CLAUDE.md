@@ -67,7 +67,10 @@ src/components/OptimizePlan.jsx  sparkle-icon popup: suggests swaps, applies the
 src/components/Sheet.jsx       bottom-sheet popup (cart, rules)
 src/components/IconButton.jsx  header icon buttons (reset, rules, cart)
 src/components/MealJournal.jsx per-meal notes + cooked counter (SQLite `meal_journal`)
-server/index.mjs             Express proxy → Anthropic API (port 3001)
+server/app.mjs               Express API: Claude proxy + SQLite (node:sqlite); shared by dev and the packaged app
+server/index.mjs             dev entry: loads .env, DB at data/meze.db, port 3001
+scripts/update-app.sh        build + install Meze.app into /Applications (pnpm update:app)
+scripts/export-db.mjs        consistent copy of a SQLite db (used for first-run data import)
 electron/main.js             Electron entry — handles dev + packaged modes
 electron/launch.js           Dev launcher (waits 5s, spawns Electron)
 electron/launch.command      macOS double-click launcher
@@ -79,4 +82,5 @@ electron/launch.command      macOS double-click launcher
 pnpm dev        # proxy + expo (browser)
 pnpm app        # proxy + expo + electron window
 pnpm build:app  # expo export + electron-builder → release/mac-arm64/Meze.app
+pnpm update:app # build, then install into /Applications and relaunch (copies data/meze.db on first install)
 ```

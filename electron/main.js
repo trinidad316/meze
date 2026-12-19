@@ -1,4 +1,5 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, dialog } = require("electron");
+const { pathToFileURL } = require("url");
 const http = require("http");
 const fs   = require("fs");
 const path = require("path");
@@ -19,41 +20,14 @@ function loadEnv() {
   }
 }
 
-// ─── Inline proxy server on :3001 (packaged mode only) ────────────────────────
+// ─── API + database on :3001 (packaged mode only) ─────────────────────────────
+// Same module as `pnpm dev` (server/app.mjs). The database lives in the per-user
+// app data folder so it survives updates: ~/Library/Application Support/Meze/meze.db
 
-function startProxy() {
-  const server = http.createServer(async (req, res) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
-
-    if (req.method === "POST" && req.url === "/api/claude") {
-      let body = "";
-      req.on("data", c => body += c);
-      req.on("end", async () => {
-        try {
-          const r = await fetch("https://api.anthropic.com/v1/messages", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-api-key": process.env.ANTHROPIC_API_KEY,
-              "anthropic-version": "2023-06-01",
-            },
-            body,
-          });
-          const data = await r.json();
-          res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(JSON.stringify(data));
-        } catch (e) {
-          res.writeHead(500, { "Content-Type": "application/json" });
-          res.end(JSON.stringify({ error: e.message }));
-        }
-      });
-    } else {
-      res.writeHead(404); res.end();
-    }
-  });
-  server.listen(3001);
+async function startApi() {
+  const { startServer } = await import(pathToFileURL(path.join(__dirname, "..", "server", "app.mjs")).href);
+  const dataDir = process.env.MEZE_DATA_DIR || path.join(app.getPath("appData"), "Meze");
+  startServer({ dbPath: path.join(dataDir, "meze.db") });
 }
 
 // ─── Static file server on :8081 (packaged mode only) ────────────────────────
@@ -110,10 +84,18 @@ function createWindow() {
 
 loadEnv();
 
-if (app.isPackaged) {
-  startProxy();
-  startStaticServer();
-}
+app.whenReady().then(async () => {
+  if (app.isPackaged) {
+    try {
+      await startApi();
+    } catch (e) {
+      dialog.showErrorBox("Meze couldn't start its database", String(e && e.stack || e));
+      app.quit();
+      return;
+    }
+    startStaticServer();
+  }
+  createWindow();
+});
 
-app.whenReady().then(createWindow);
 app.on("window-all-closed", () => app.quit());
