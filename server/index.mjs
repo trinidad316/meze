@@ -36,6 +36,13 @@ db.exec(`
     recipe     TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS meal_journal (
+    name        TEXT PRIMARY KEY,
+    note        TEXT NOT NULL DEFAULT '',
+    cooked      INTEGER NOT NULL DEFAULT 0,
+    last_cooked DATETIME
+  );
 `);
 
 const insertHistory = db.prepare(
@@ -52,6 +59,16 @@ const upsertRecipe  = db.prepare(
    ON CONFLICT(name) DO UPDATE SET recipe=excluded.recipe, created_at=CURRENT_TIMESTAMP`
 );
 // Oldest first, so the map's key order is chronological
+const getJournal    = db.prepare(`SELECT note, cooked, last_cooked FROM meal_journal WHERE name = @name`);
+const upsertNote    = db.prepare(
+  `INSERT INTO meal_journal (name, note) VALUES (@name, @note)
+   ON CONFLICT(name) DO UPDATE SET note=excluded.note`
+);
+const bumpCooked    = db.prepare(
+  `INSERT INTO meal_journal (name, cooked, last_cooked) VALUES (@name, MAX(0, @delta), CURRENT_TIMESTAMP)
+   ON CONFLICT(name) DO UPDATE SET cooked = MAX(0, cooked + @delta),
+     last_cooked = CASE WHEN @delta > 0 THEN CURRENT_TIMESTAMP ELSE last_cooked END`
+);
 const getAllRatings = db.prepare(`SELECT name, rating FROM meal_ratings ORDER BY rated_at ASC`);
 
 // ── Express ──
@@ -121,6 +138,27 @@ app.post("/api/recipes", (req, res) => {
   if (!name || !recipe) return res.status(400).json({ error: "name and recipe required" });
   upsertRecipe.run({ name: recipeKey(name), recipe: JSON.stringify(recipe) });
   res.json({ ok: true });
+});
+
+// Per-meal journal: notes and a "cooked it" counter
+const journalFor = (name) => getJournal.get({ name }) || { note: "", cooked: 0, last_cooked: null };
+
+app.get("/api/journal", (req, res) => {
+  res.json(journalFor(recipeKey(req.query.name)));
+});
+
+app.post("/api/journal", (req, res) => {
+  const { name, note, cookedDelta } = req.body;
+  const key = recipeKey(name);
+  if (!key) return res.status(400).json({ error: "name required" });
+  if (note !== undefined) upsertNote.run({ name: key, note: String(note) });
+  if (cookedDelta !== undefined) {
+    if (!Number.isInteger(cookedDelta) || Math.abs(cookedDelta) > 1) {
+      return res.status(400).json({ error: "cookedDelta must be -1, 0 or 1" });
+    }
+    bumpCooked.run({ name: key, delta: cookedDelta });
+  }
+  res.json(journalFor(key));
 });
 
 app.listen(3001, () => console.log("API proxy + DB running on http://localhost:3001"));

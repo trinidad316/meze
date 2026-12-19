@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { SLOTS } from "../constants";
 import { styles } from "../styles";
 import { RecipeView } from "./RecipeView";
+import { MealJournal } from "./MealJournal";
 
 function StarRating({ name, rating, onRate }) {
   return (
@@ -69,6 +70,7 @@ export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnsele
               </View>
             </TouchableOpacity>
             {isSelected && <RecipeView mealName={opt.name} slotLabel={meta.label} />}
+            {isSelected && <MealJournal mealName={opt.name} />}
           </View>
         );
       })}

@@ -62,6 +62,7 @@ src/components/RecipeView.jsx
 src/components/ShoppingList.jsx
 src/components/SundaySlots.jsx
 src/components/RulesView.jsx   Rules tab
+src/components/MealJournal.jsx per-meal notes + cooked counter (SQLite `meal_journal`)
 server/index.mjs             Express proxy → Anthropic API (port 3001)
 electron/main.js             Electron entry — handles dev + packaged modes
 electron/launch.js           Dev launcher (waits 5s, spawns Electron)

@@ -82,4 +82,12 @@ export const styles = StyleSheet.create({
   stapleName: { fontSize: 14, fontWeight: "600", color: C.textPrimary },
   stapleSlot: { fontSize: 10, fontWeight: "700", letterSpacing: 1.5, color: C.textMuted, marginTop: 2 },
   stapleNote: { fontSize: 13, color: C.textSecondary, lineHeight: 18, marginTop: 2 },
+
+  journalWrap:   { paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: "#faf6f1" },
+  journalRow:    { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 },
+  journalCount:  { flex: 1, fontSize: 13, color: C.textSecondary },
+  journalBtn:    { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 5, borderWidth: 1, borderColor: "#c8dfc8", backgroundColor: "#f0f7f0" },
+  journalBtnText:{ fontSize: 12, fontWeight: "600", color: "#4a7a4a" },
+  journalInput:  { minHeight: 56, borderWidth: 1, borderColor: C.border, borderRadius: 6, padding: 8, fontSize: 13, color: C.textPrimary, backgroundColor: C.card, textAlignVertical: "top" },
+  journalSaved:  { fontSize: 11, color: "#4a7a4a", marginTop: 4 },
 });

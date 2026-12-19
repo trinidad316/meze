@@ -100,6 +100,27 @@ export async function rateMeal(name, rating) {
   } catch { /* non-critical */ }
 }
 
+// ── Meal journal: notes + cooked counter (non-critical) ──
+
+const EMPTY_JOURNAL = { note: "", cooked: 0, last_cooked: null };
+
+export async function fetchJournal(name) {
+  try {
+    return await dbRequest(`/api/journal?name=${encodeURIComponent(name)}`);
+  } catch {
+    return EMPTY_JOURNAL;
+  }
+}
+
+/** changes: { note?: string, cookedDelta?: -1 | 1 }. Returns the saved journal, or null on failure. */
+export async function updateJournal(name, changes) {
+  try {
+    return await dbRequest("/api/journal", { method: "POST", body: { name, ...changes } });
+  } catch {
+    return null;
+  }
+}
+
 // ── Claude-backed calls ──
 
 export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = []) {
