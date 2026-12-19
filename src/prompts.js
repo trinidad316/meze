@@ -46,9 +46,9 @@ export function optionsPrompt(slotLabel, dayLabel, { exclude = [], planned = [],
   return `Give 3 ${slotLabel} options for ${dayLabel}. ${budgetNote} ${excludeNote} ${todayNote} ${weekNote}
 Return ONLY a JSON array:
 ${prep
-    ? `[{"name":"...","description":"under 20 words: what it is and which planned meals it helps","active_minutes":20,"keeps":"e.g. 5 days refrigerated","key_ingredients":["2-3 fresh items to buy"]},...]
+    ? `[{"name":"...","description":"1 sentence: what it is and which planned meals it helps","active_minutes":20,"keeps":"e.g. 5 days refrigerated","key_ingredients":["2-3 fresh items to buy"]},...]
 active_minutes = realistic hands-on minutes for the whole batch. Suggest homemade versions of staples that are usually store-bought, matched to the planned meals where possible.`
-    : `[{"name":"...","description":"plain and specific, under 15 words, no flowery adjectives","active_minutes":15,"key_ingredients":["2-3 fresh items to buy"]},...]
+    : `[{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items to buy"]},...]
 active_minutes = realistic hands-on minutes to make it (integer; for dinners, the 2-portion batch).`}`;
 }
 
@@ -96,6 +96,6 @@ ${lines.join("\n")}
 Time limits (hands-on minutes, weekdays only; Specials have no limit): ${limits}. Also swap any weekday meal that is over its limit.
 Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Specials as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
 Return ONLY:
-{"summary":"ONE short sentence, the verdict only","reasoning":["up to 3 short final notes on what you checked"],"changes":[{"key":"day1_lunch","to":{"name":"...","description":"plain and specific, under 15 words","active_minutes":15,"key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
+{"summary":"ONE short sentence, the verdict only","reasoning":["up to 3 short final notes on what you checked"],"changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
 Use an empty changes array if the plan is already tight. Do your thinking before answering: summary and reasoning must be clean and final, with no second-guessing or self-corrections.`;
 }
