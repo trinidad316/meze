@@ -1,25 +1,74 @@
 import { API_URL, DB_URL, CLAUDE_MODEL } from "./constants";
+import { systemPrompt, optionsPrompt, recipePrompt, shoppingPrompt } from "./prompts";
+
+export class ApiError extends Error {}
+
+const RETRYABLE = new Set([429, 500, 502, 503, 529]);
+const MAX_ATTEMPTS = 2;
+
+// ── Helpers ──
+
+function parseJson(text) {
+  const cleaned = text.replace(/```json|```/g, "").trim();
+  try { return JSON.parse(cleaned); } catch { /* fall through to extraction */ }
+  const match = cleaned.match(/[\[{][\s\S]*[\]}]/);
+  if (match) { try { return JSON.parse(match[0]); } catch { /* fall through */ } }
+  throw new ApiError("Got an unreadable response. Please try again.");
+}
 
 async function callClaude(maxTokens, system, content) {
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: CLAUDE_MODEL,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content }],
-    }),
-  });
-  const data = await res.json();
-  const text  = (data.content || []).map(b => b.text || "").join("");
-  return JSON.parse(text.replace(/```json|```/g, "").trim());
+  let lastError;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let res;
+    try {
+      res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: CLAUDE_MODEL,
+          max_tokens: maxTokens,
+          system,
+          messages: [{ role: "user", content }],
+        }),
+      });
+    } catch {
+      lastError = new ApiError("Can't reach the Meze server. Is it running?");
+      continue;
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) {
+      const msg = data.error?.message || data.error || `Request failed (${res.status}).`;
+      lastError = new ApiError(typeof msg === "string" ? msg : "Request failed.");
+      if (RETRYABLE.has(res.status)) continue;
+      throw lastError;
+    }
+    if (data.stop_reason === "max_tokens") {
+      throw new ApiError("The response was cut off. Please try again.");
+    }
+    const text = (data.content || []).map(b => b.text || "").join("");
+    return parseJson(text);
+  }
+  throw lastError;
 }
+
+async function dbRequest(path, { method = "GET", body } = {}) {
+  const res = await fetch(`${DB_URL}${path}`, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new ApiError(`Server error (${res.status}).`);
+  return res.json();
+}
+
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// ── Meal history / ratings (non-critical: failures never block the UI) ──
 
 export async function fetchMealHistory() {
   try {
-    const res = await fetch(`${DB_URL}/api/meals/history`);
-    return await res.json(); // { history, favorites, liked, disliked, ratings }
+    return await dbRequest("/api/meals/history"); // { history, favorites, liked, disliked, ratings }
   } catch {
     return { history: [], favorites: [], liked: [], disliked: [], ratings: {} };
   }
@@ -27,61 +76,56 @@ export async function fetchMealHistory() {
 
 export async function logMealSelection(meal, slot, day) {
   try {
-    await fetch(`${DB_URL}/api/meals/select`, {
+    await dbRequest("/api/meals/select", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: meal.name, description: meal.description, slot, day }),
+      body: { name: meal.name, description: meal.description, slot, day },
     });
   } catch { /* non-critical */ }
 }
 
 export async function rateMeal(name, rating) {
   try {
-    await fetch(`${DB_URL}/api/meals/rate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, rating }),
-    });
+    await dbRequest("/api/meals/rate", { method: "POST", body: { name, rating } });
   } catch { /* non-critical */ }
 }
 
-function systemPrompt(prefs) {
-  const favorites = (prefs.favorites || []).slice(-10).join(", ") || "none yet";
-  const liked     = (prefs.liked     || []).slice(-10).join(", ") || "none yet";
-  const disliked  = (prefs.disliked  || []).slice(-10).join(", ") || "none yet";
-  return `Mediterranean meal planning for someone with Sjögren's syndrome. All food must be moist/tender/easy to swallow. No dry textures. Anti-inflammatory, high protein, gentle GI. Low spice. Bold flavors: lemon, garlic, olive oil, herbs, capers, olives. Solo portions. Proteins: chicken, salmon, eggs, turkey, legumes. Appliances available: cast iron, sheet pan/oven, stovetop, blender, Cuisinart GR-6S Contact Griddler (smokeless grill, contact grill, panini press, full grill, full griddle, half grill/half griddle).
-USER FAVORITES (5★ — suggest often): ${favorites}
-USER LIKED (4★ — good options): ${liked}
-USER DISLIKED (1-2★ — avoid these and similar): ${disliked}
-Return ONLY valid JSON, no markdown.`;
-}
+// ── Claude-backed calls ──
 
 export async function fetchOptions(prefs, slotLabel, dayLabel, exclude = []) {
-  const excludeNote = exclude.length ? `Exclude: ${exclude.join(", ")}.` : "";
-  return callClaude(500, systemPrompt(prefs),
-    `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote}
-Return ONLY a JSON array:
-[{"id":"...","name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items to buy"]},...]`
-  );
+  const options = await callClaude(500, systemPrompt(prefs), optionsPrompt(slotLabel, dayLabel, exclude));
+  if (!Array.isArray(options) || !options.length) {
+    throw new ApiError("No suggestions came back. Please try again.");
+  }
+  // Ids derive from the name so they stay unique across "More options" calls.
+  return options.filter(o => o?.name).map(o => ({ ...o, id: slugify(o.name) }));
 }
 
-export async function fetchRecipe(mealName, slotLabel) {
-  return callClaude(900,
-    `Mediterranean meal assistant. Sjögren's: all food moist, tender, easy to swallow. Bold flavors. Return ONLY valid JSON, no markdown.`,
-    `Full recipe for "${mealName}" (${slotLabel}, solo portion).
-Return ONLY:
-{"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"sjogrens_note":"..."}`
-  );
+const isRecipe = (r) => r && Array.isArray(r.ingredients) && Array.isArray(r.instructions);
+
+/** Recipes are cached in the DB by meal name; pass refresh to regenerate. */
+export async function fetchRecipe(mealName, slotLabel, { refresh = false } = {}) {
+  const query = `?name=${encodeURIComponent(mealName)}`;
+  if (!refresh) {
+    try {
+      const { recipe } = await dbRequest(`/api/recipes${query}`);
+      if (isRecipe(recipe)) return recipe;
+    } catch { /* cache miss or server issue: generate instead */ }
+  }
+
+  const recipe = await callClaude(900, systemPrompt(), recipePrompt(mealName, slotLabel));
+  if (!isRecipe(recipe)) throw new ApiError("The recipe came back incomplete. Please try again.");
+
+  try {
+    await dbRequest("/api/recipes", { method: "POST", body: { name: mealName, recipe } });
+  } catch { /* caching is best-effort */ }
+  return recipe;
 }
 
 export async function fetchShoppingList(selections) {
-  const meals = Object.values(selections).filter(Boolean).map(o => o.name).join(", ");
-  return callClaude(600,
-    `Mediterranean meal assistant. Sjögren's diet. Return ONLY valid JSON, no markdown.`,
-    `I'm making these meals this week: ${meals}.
-Give me a consolidated shopping list. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Include quantities for solo portions.
-Return ONLY:
-{"produce":["..."],"protein":["..."],"dairy":["..."],"pantry":["..."]}
-Omit empty categories.`
-  );
+  const names = Object.values(selections).filter(Boolean).map(o => o.name);
+  const list = await callClaude(600, systemPrompt(), shoppingPrompt(names));
+  if (!list || typeof list !== "object" || Array.isArray(list)) {
+    throw new ApiError("The shopping list came back malformed. Please try again.");
+  }
+  return list;
 }

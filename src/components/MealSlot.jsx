@@ -20,6 +20,7 @@ export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnsele
   const options = slotData?.options || [];
   const loading = slotData?.loading || false;
   const hasOpts = options.length > 0;
+  const error   = slotData?.error;
 
   return (
     <View style={styles.slotCard}>
@@ -31,6 +32,8 @@ export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnsele
           </TouchableOpacity>
         )}
       </View>
+
+      {error && <Text style={styles.recipeError}>{error}</Text>}
 
       {!hasOpts && !loading && (
         <TouchableOpacity style={styles.suggestBtn} onPress={onLoad}>

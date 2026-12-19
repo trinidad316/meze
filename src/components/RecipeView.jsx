@@ -8,14 +8,14 @@ export function RecipeView({ mealName, slotLabel }) {
   const [loading,  setLoading]  = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  async function load() {
-    if (recipe) { setExpanded(e => !e); return; }
+  async function load(refresh = false) {
+    if (recipe && !recipe.error && !refresh) { setExpanded(e => !e); return; }
     setLoading(true);
     setExpanded(true);
     try {
-      setRecipe(await fetchRecipe(mealName, slotLabel));
-    } catch {
-      setRecipe({ error: "Couldn't load recipe." });
+      setRecipe(await fetchRecipe(mealName, slotLabel, { refresh }));
+    } catch (e) {
+      setRecipe({ error: e.message || "Couldn't load recipe." });
     } finally {
       setLoading(false);
     }
@@ -23,7 +23,7 @@ export function RecipeView({ mealName, slotLabel }) {
 
   return (
     <View style={styles.recipeWrap}>
-      <TouchableOpacity onPress={load} style={styles.recipeBtn}>
+      <TouchableOpacity onPress={() => load()} style={styles.recipeBtn}>
         {loading
           ? <ActivityIndicator size="small" color="#7B9EA6" />
           : <Text style={styles.recipeBtnText}>{expanded ? "▲ Hide recipe" : "▼ Get recipe"}</Text>
@@ -51,6 +51,10 @@ export function RecipeView({ mealName, slotLabel }) {
               <Text style={styles.recipeItem}>{recipe.sjogrens_note}</Text>
             </View>
           )}
+
+          <TouchableOpacity onPress={() => load(true)} disabled={loading}>
+            <Text style={styles.recipeLabel}>↻ NEW RECIPE</Text>
+          </TouchableOpacity>
         </View>
       )}
 

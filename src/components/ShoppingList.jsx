@@ -28,8 +28,8 @@ export function ShoppingList({ selections }) {
     try {
       setList(await fetchShoppingList(selections));
       setListKey(currentKey);
-    } catch {
-      setList({ error: "Couldn't build list." });
+    } catch (e) {
+      setList({ error: e.message || "Couldn't build list." });
     } finally {
       setLoading(false);
     }

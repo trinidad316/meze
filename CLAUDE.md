@@ -3,7 +3,7 @@
 ## Stack
 - **Expo + React Native** (expo-router, file-based routing)
 - **Storage:** `AsyncStorage` — key `med_diet_prefs`
-- **API:** Anthropic `/v1/messages`, model `claude-sonnet-4-20250514`, via local Express proxy (`server/index.mjs` on port 3001)
+- **API:** Anthropic `/v1/messages`, model `claude-sonnet-4-6`, via local Express proxy (`server/index.mjs` on port 3001)
 - **Styling:** `StyleSheet.create` inline styles only
 
 ## User Profile (injected into every API call)
@@ -18,7 +18,7 @@
 1. **Suggest** — per-slot on-demand API call returns 3 options (~500 tokens)
 2. **Select** — user picks one option per slot; selection persists to `AsyncStorage`
 3. **More** — per-slot API call for 3 fresh options, excluding already-shown (~500 tokens)
-4. **Get Recipe** — on-demand API call for full recipe of selected meal (~900 tokens)
+4. **Get Recipe** — full recipe of selected meal (~900 tokens); cached in SQLite `recipes` table by meal name, "NEW RECIPE" regenerates
 5. **Shopping List** — one API call across all selections, returns grouped list by category (~600 tokens)
 
 ## Meal Slots
@@ -51,7 +51,8 @@ Last 10 liked/disliked injected into system prompt on next generate.
 ```
 app/_layout.jsx              root layout (expo-router)
 app/index.jsx                MealPlanner screen — imports from src/
-src/constants.js             SLOTS, DAYS, emptySlots
+src/constants.js             SLOTS, DAYS, model/API constants
+src/prompts.js               profile + system/user prompt builders (single source)
 src/storage.js               loadPrefs, savePrefs (AsyncStorage)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
 src/styles.js                colors + StyleSheet

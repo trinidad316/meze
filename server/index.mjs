@@ -31,6 +31,12 @@ db.exec(`
     rating   INTEGER NOT NULL,
     rated_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS recipes (
+    name       TEXT PRIMARY KEY,
+    recipe     TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 const insertHistory = db.prepare(
@@ -41,6 +47,11 @@ const upsertRating  = db.prepare(
    ON CONFLICT(name) DO UPDATE SET rating=excluded.rating, rated_at=CURRENT_TIMESTAMP`
 );
 const deleteRating  = db.prepare(`DELETE FROM meal_ratings WHERE name = @name`);
+const getRecipe     = db.prepare(`SELECT recipe FROM recipes WHERE name = @name`);
+const upsertRecipe  = db.prepare(
+  `INSERT INTO recipes (name, recipe) VALUES (@name, @recipe)
+   ON CONFLICT(name) DO UPDATE SET recipe=excluded.recipe, created_at=CURRENT_TIMESTAMP`
+);
 const getAllRatings  = db.prepare(`SELECT name, rating FROM meal_ratings`);
 const getFavorites  = db.prepare(`SELECT name FROM meal_ratings WHERE rating = 5  ORDER BY rated_at DESC LIMIT 10`);
 const getLiked      = db.prepare(`SELECT name FROM meal_ratings WHERE rating = 4  ORDER BY rated_at DESC LIMIT 20`);
@@ -57,8 +68,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const ratingsMap = () =>
+  Object.fromEntries(getAllRatings.all().map(r => [r.name, r.rating]));
+
+// Recipe cache keys are case/whitespace-insensitive meal names
+const recipeKey = (name) => String(name || "").trim().toLowerCase();
+
 // Anthropic proxy
 app.post("/api/claude", async (req, res) => {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return res.status(500).json({ error: "ANTHROPIC_API_KEY is not set in .env" });
+  }
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -69,48 +89,53 @@ app.post("/api/claude", async (req, res) => {
       },
       body: JSON.stringify(req.body),
     });
-    res.json(await r.json());
+    res.status(r.status).json(await r.json());
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    res.status(502).json({ error: e.message });
   }
 });
 
 // Log a meal selection
 app.post("/api/meals/select", (req, res) => {
   const { name, description, slot, day } = req.body;
+  if (!name) return res.status(400).json({ error: "name required" });
   insertHistory.run({ name, description: description || "", slot: slot || "", day: day || "" });
   res.json({ ok: true });
 });
 
-// Rate a meal: rating = 1 | 2 | 3 stars, or 0 to remove
+// Rate a meal: rating = 1-5 stars, or 0 to remove
 app.post("/api/meals/rate", (req, res) => {
   const { name, rating } = req.body;
-  if (rating === 0) {
-    deleteRating.run({ name });
-  } else {
-    upsertRating.run({ name, rating });
+  if (!name || !Number.isInteger(rating) || rating < 0 || rating > 5) {
+    return res.status(400).json({ error: "name and rating (0-5) required" });
   }
+  if (rating === 0) deleteRating.run({ name });
+  else upsertRating.run({ name, rating });
   res.json({ ok: true });
-});
-
-// All ratings as { name: stars } map + liked/disliked for prompts
-app.get("/api/meals/ratings", (req, res) => {
-  const map = {};
-  getAllRatings.all().forEach(r => { map[r.name] = r.rating; });
-  res.json(map);
 });
 
 // History + liked/disliked + ratings map for seeding the app on load
 app.get("/api/meals/history", (req, res) => {
-  const ratingsMap = {};
-  getAllRatings.all().forEach(r => { ratingsMap[r.name] = r.rating; });
   res.json({
     history:   getHistory.all(),
     favorites: getFavorites.all().map(r => r.name),
     liked:     getLiked.all().map(r => r.name),
     disliked:  getDisliked.all().map(r => r.name),
-    ratings:   ratingsMap,
+    ratings:   ratingsMap(),
   });
+});
+
+// Recipe cache
+app.get("/api/recipes", (req, res) => {
+  const row = getRecipe.get({ name: recipeKey(req.query.name) });
+  res.json({ recipe: row ? JSON.parse(row.recipe) : null });
+});
+
+app.post("/api/recipes", (req, res) => {
+  const { name, recipe } = req.body;
+  if (!name || !recipe) return res.status(400).json({ error: "name and recipe required" });
+  upsertRecipe.run({ name: recipeKey(name), recipe: JSON.stringify(recipe) });
+  res.json({ ok: true });
 });
 
 app.listen(3001, () => console.log("API proxy + DB running on http://localhost:3001"));
