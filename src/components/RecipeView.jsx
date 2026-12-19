@@ -3,6 +3,21 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { fetchRecipe } from "../api";
 import { styles } from "../styles";
 
+// Tips arrive as "Headline — detail"; bold the headline when there is one.
+function ChefTip({ n, tip }) {
+  const [head, ...rest] = tip.split(/\s+[—–]\s+/);
+  const detail = rest.join(" — ");
+  return (
+    <View style={styles.tipRow}>
+      <View style={styles.tipNum}><Text style={styles.tipNumText}>{n}</Text></View>
+      <Text style={styles.tipText}>
+        {detail ? <Text style={styles.tipHead}>{head}. </Text> : null}
+        {detail || head}
+      </Text>
+    </View>
+  );
+}
+
 export function RecipeView({ mealName, slotLabel }) {
   const [recipe,   setRecipe]   = useState(null);
   const [loading,  setLoading]  = useState(false);
@@ -42,7 +57,7 @@ export function RecipeView({ mealName, slotLabel }) {
 
           {recipe.chef_tips?.length > 0 && <>
             <Text style={styles.recipeLabel}>CHEF TIPS</Text>
-            {recipe.chef_tips.map((x, i) => <Text key={i} style={[styles.recipeItem, { color: "#6B9E6B" }]}>• {x}</Text>)}
+            {recipe.chef_tips.map((tip, i) => <ChefTip key={i} n={i + 1} tip={tip} />)}
           </>}
 
           {recipe.lesson && (

@@ -64,7 +64,7 @@ export function recipePrompt(mealName, slotLabel) {
   return `Full recipe for "${mealName}" (${slotLabel}, ${portions}).
 Return ONLY:
 {"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"lesson":"...","fun_fact":"..."}
-chef_tips = practical technique and ingredient tips. lesson = 1-2 sentences teaching one cooking skill or principle behind this dish and why it works. fun_fact = 1-2 sentences on the dish, an ingredient or its origin. Don't mention health conditions.`;
+chef_tips = 3-5 practical technique and ingredient tips, each written as \"Short headline — one-sentence detail\". lesson = 1-2 sentences teaching one cooking skill or principle behind this dish and why it works. fun_fact = 1-2 sentences on the dish, an ingredient or its origin. Don't mention health conditions.`;
 }
 
 /**
