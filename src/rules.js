@@ -38,7 +38,7 @@ export const RULE_GROUPS = [
     "Use perishables (fish, herbs, avocado, berries) early in the week; save hardy or shelf-stable ingredients (eggs, cabbage, sauerkraut, canned legumes, carrots) for later days",
   ]},
   { title: "Specials & meal prep", color: "#7B9EA6", rules: [
-    "Specials (breakfast, lunch or dinner) can be Extended (~3h) or Medium (~1h) and have no time limit",
+    "Specials (breakfast, lunch or dinner) are weekend projects: they take clearly more time and care than everyday meals and have no time limit",
     "Meal prep: homemade versions of staples (hummus, tahini sauce, broth, pickles, dressings) are welcome, even if they take a while; say how long they keep",
   ]},
   { title: "Portions", color: "#9B8B6E", rules: [

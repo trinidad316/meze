@@ -2,7 +2,7 @@ import { DAYS, SLOTS } from "./constants";
 
 const SPECIAL_TYPES = { breakfast: "breakfast", lunch: "lunch", dinner: "dinner", prep: "meal prep" };
 
-/** "day1_lunch" -> "Day 2 lunch"; "special_dinner_extended" -> "Special dinner (extended)" */
+/** "day1_lunch" -> "Day 2 lunch"; "special_dinner" -> "Special dinner" */
 export function planLabel(key) {
   if (key.startsWith("special_")) {
     const [, type, length] = key.split("_");

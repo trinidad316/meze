@@ -19,7 +19,7 @@ const EMPTY_SLOT = { options: [], loading: false, error: null };
 export default function MealPlanner() {
   const [activeDay, setActiveDay] = useState(0);
   const [prefs,     setPrefs]     = useState({ selections: {} });
-  // Option lists keyed like selections: "day0_breakfast", "special_dinner_extended", ...
+  // Option lists keyed like selections: "day0_breakfast", "special_dinner", ...
   const [slotState, setSlotState] = useState({});
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
   const [budgets,   setBudgets]   = useState(DEFAULT_TIME_BUDGETS); // max minutes per slot

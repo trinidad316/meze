@@ -22,7 +22,7 @@
 5. **Shopping List** — one API call (up to 2500 output tokens, compact meal-number tags) from selected meals' cached recipe ingredients (fallback: key_ingredients); saved in SQLite `shopping_cart` with check marks. Suggestions also see already-selected meals' key_ingredients to encourage reuse
 
 ## Meal Slots
-`breakfast` · `midmorning` · `lunch` · `afternoon` · `dinner` (× 3 days) + Specials tab: breakfast/lunch/dinner × extended(~3h)/medium(~1h), plus Meal Prep (homemade staples)
+`breakfast` · `midmorning` · `lunch` · `afternoon` · `dinner` (× 3 days) + Specials tab: breakfast/lunch/dinner weekend project meals (clearly longer than everyday meals, no time limit), plus Meal Prep (homemade staples)
 
 ## API Schemas
 
