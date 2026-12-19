@@ -3,19 +3,34 @@ import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { fetchRecipe } from "../api";
 import { styles } from "../styles";
 
+// Tips arrive as "Headline — detail"; bold the headline when there is one.
+function ChefTip({ n, tip }) {
+  const [head, ...rest] = tip.split(/\s+[—–]\s+/);
+  const detail = rest.join(" — ");
+  return (
+    <View style={styles.tipRow}>
+      <View style={styles.tipNum}><Text style={styles.tipNumText}>{n}</Text></View>
+      <Text style={styles.tipText}>
+        {detail ? <Text style={styles.tipHead}>{head}. </Text> : null}
+        {detail || head}
+      </Text>
+    </View>
+  );
+}
+
 export function RecipeView({ mealName, slotLabel }) {
   const [recipe,   setRecipe]   = useState(null);
   const [loading,  setLoading]  = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  async function load() {
-    if (recipe) { setExpanded(e => !e); return; }
+  async function load(refresh = false) {
+    if (recipe && !recipe.error && !refresh) { setExpanded(e => !e); return; }
     setLoading(true);
     setExpanded(true);
     try {
-      setRecipe(await fetchRecipe(mealName, slotLabel));
-    } catch {
-      setRecipe({ error: "Couldn't load recipe." });
+      setRecipe(await fetchRecipe(mealName, slotLabel, { refresh }));
+    } catch (e) {
+      setRecipe({ error: e.message || "Couldn't load recipe." });
     } finally {
       setLoading(false);
     }
@@ -23,7 +38,7 @@ export function RecipeView({ mealName, slotLabel }) {
 
   return (
     <View style={styles.recipeWrap}>
-      <TouchableOpacity onPress={load} style={styles.recipeBtn}>
+      <TouchableOpacity onPress={() => load()} style={styles.recipeBtn}>
         {loading
           ? <ActivityIndicator size="small" color="#7B9EA6" />
           : <Text style={styles.recipeBtnText}>{expanded ? "▲ Hide recipe" : "▼ Get recipe"}</Text>
@@ -42,15 +57,26 @@ export function RecipeView({ mealName, slotLabel }) {
 
           {recipe.chef_tips?.length > 0 && <>
             <Text style={styles.recipeLabel}>CHEF TIPS</Text>
-            {recipe.chef_tips.map((x, i) => <Text key={i} style={[styles.recipeItem, { color: "#6B9E6B" }]}>• {x}</Text>)}
+            {recipe.chef_tips.map((tip, i) => <ChefTip key={i} n={i + 1} tip={tip} />)}
           </>}
 
-          {recipe.sjogrens_note && (
-            <View style={styles.moistureBox}>
-              <Text style={styles.recipeLabel}>MOISTURE NOTE</Text>
-              <Text style={styles.recipeItem}>{recipe.sjogrens_note}</Text>
+          {recipe.lesson && (
+            <View style={styles.lessonBox}>
+              <Text style={styles.recipeLabel}>COOKING LESSON</Text>
+              <Text style={styles.recipeItem}>{recipe.lesson}</Text>
             </View>
           )}
+
+          {recipe.fun_fact && (
+            <View style={styles.funBox}>
+              <Text style={styles.recipeLabel}>FUN FACT</Text>
+              <Text style={styles.recipeItem}>{recipe.fun_fact}</Text>
+            </View>
+          )}
+
+          <TouchableOpacity onPress={() => load(true)} disabled={loading}>
+            <Text style={styles.recipeLabel}>↻ NEW RECIPE</Text>
+          </TouchableOpacity>
         </View>
       )}
 

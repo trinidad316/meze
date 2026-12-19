@@ -1,7 +1,9 @@
 export const PREFS_KEY    = "med_diet_prefs";
+export const OPTIONS_KEY  = "meze_slot_options";
+export const BUDGETS_KEY  = "meze_time_budgets";
 export const DB_URL       = "http://localhost:3001";
 export const API_URL      = `${DB_URL}/api/claude`;
-export const CLAUDE_MODEL = "claude-sonnet-4-20250514";
+export const CLAUDE_MODEL = "claude-sonnet-4-6";
 
 export const SLOTS = [
   { key: "breakfast",  label: "Breakfast",        color: "#E8935A" },
@@ -11,8 +13,4 @@ export const SLOTS = [
   { key: "dinner",     label: "Dinner",            color: "#C17B5A" },
 ];
 
-export const DAYS = ["Day 1", "Day 2", "Day 3", "Sunday"];
-
-export function emptySlots() {
-  return Object.fromEntries(SLOTS.map(s => [s.key, { options: [], loading: false }]));
-}
+export const DAYS = ["Day 1", "Day 2", "Day 3", "Specials"];
