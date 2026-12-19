@@ -1,12 +1,12 @@
+import { RULE_GROUPS, STAPLES } from "./rules";
+
 // Single source of truth for everything the model is told about the user.
 
-export const PROFILE = `Mediterranean meal planning for someone with Sjögren's syndrome.
-- All food must be moist, tender and easy to swallow. No dry or crumbly textures.
-- Anti-inflammatory, high protein, gentle on the GI tract. Low spice, light dairy.
-- Flavor-forward: lemon, garlic, olive oil, herbs, capers, olives.
-- Lives alone: solo portions, and reuse ingredients across meals where possible.
-- Proteins: chicken, salmon, eggs, turkey, legumes.
-- Appliances: cast iron, sheet pan/oven, stovetop, blender, Cuisinart GR-6S Contact Griddler (smokeless grill, contact grill, panini press, full grill, full griddle, half grill/half griddle). No Instant Pot.`;
+export const PROFILE = [
+  "Mediterranean meal planning for someone with Sjögren's syndrome.",
+  ...RULE_GROUPS.flatMap(g => g.rules.map(r => `- ${g.title}: ${r}`)),
+  `Meals they already enjoy (inspiration only, vary beyond these): ${STAPLES.map(s => s.name).join("; ")}.`,
+].join("\n");
 
 const JSON_ONLY = "Return ONLY valid JSON, no markdown.";
 
@@ -31,15 +31,22 @@ Return ONLY a JSON array:
 [{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items to buy"]},...]`;
 }
 
+const isDinner = (label) => /dinner/i.test(label);
+
 export function recipePrompt(mealName, slotLabel) {
-  return `Full recipe for "${mealName}" (${slotLabel}, solo portion).
+  const portions = isDinner(slotLabel)
+    ? "makes 2 portions to eat over 2 days; include a storage and reheating tip in chef_tips that keeps it moist"
+    : "solo portion";
+  return `Full recipe for "${mealName}" (${slotLabel}, ${portions}).
 Return ONLY:
 {"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"sjogrens_note":"..."}`;
 }
 
-export function shoppingPrompt(mealNames) {
-  return `I'm making these meals this week: ${mealNames.join(", ")}.
-Give me a consolidated shopping list. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Include quantities for solo portions.
+/** meals: [{ name, dinner }] — dinners make 2 portions, everything else is solo. */
+export function shoppingPrompt(meals) {
+  const described = meals.map(m => (m.dinner ? `${m.name} (dinner, 2 portions)` : m.name)).join(", ");
+  return `I'm making these meals this week: ${described}.
+Give me a consolidated shopping list. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Include quantities for solo portions, doubled for dinners.
 Return ONLY:
 {"produce":["..."],"protein":["..."],"dairy":["..."],"pantry":["..."]}
 Omit empty categories.`;

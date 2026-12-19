@@ -6,9 +6,11 @@ import { loadPrefs, savePrefs } from "../src/storage";
 import { fetchOptions, fetchRatings, logMealSelection, rateMeal } from "../src/api";
 import { MealSlot } from "../src/components/MealSlot";
 import { ShoppingList } from "../src/components/ShoppingList";
+import { RulesView } from "../src/components/RulesView";
 import { SundaySlots } from "../src/components/SundaySlots";
 import { styles } from "../src/styles";
 
+const TABS = [...DAYS, "Rules"];
 const EMPTY_SLOT = { options: [], loading: false, error: null };
 
 export default function MealPlanner() {
@@ -70,6 +72,7 @@ export default function MealPlanner() {
     await updatePrefs({ ...prefs, selections: {} });
   }
 
+  const isRules  = activeDay === TABS.length - 1;
   const isSunday = activeDay === 3;
 
   return (
@@ -87,7 +90,7 @@ export default function MealPlanner() {
         </View>
 
         <View style={styles.tabs}>
-          {DAYS.map((label, i) => (
+          {TABS.map((label, i) => (
             <TouchableOpacity
               key={i}
               style={[styles.tab, activeDay === i && styles.tabActive]}
@@ -100,9 +103,11 @@ export default function MealPlanner() {
           ))}
         </View>
 
-        <ShoppingList selections={prefs.selections} />
+        {!isRules && <ShoppingList selections={prefs.selections} />}
 
-        {isSunday ? (
+        {isRules ? (
+          <RulesView />
+        ) : isSunday ? (
           <SundaySlots
             slotState={slotState}
             selections={prefs.selections}

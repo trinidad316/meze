@@ -76,4 +76,10 @@ export const styles = StyleSheet.create({
   toggleBtnActive:  { backgroundColor: "#E8935A", borderColor: "#E8935A" },
   toggleText:       { color: C.textMuted, fontSize: 13, fontWeight: "600" },
   toggleTextActive: { color: "#fff" },
+
+  ruleGroup:  { padding: 14, borderTopWidth: 1, borderTopColor: C.border },
+  ruleItem:   { fontSize: 13, color: C.textSecondary, lineHeight: 20, marginBottom: 3 },
+  stapleName: { fontSize: 14, fontWeight: "600", color: C.textPrimary },
+  stapleSlot: { fontSize: 10, fontWeight: "700", letterSpacing: 1.5, color: C.textMuted, marginTop: 2 },
+  stapleNote: { fontSize: 13, color: C.textSecondary, lineHeight: 18, marginTop: 2 },
 });
