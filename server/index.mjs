@@ -1,5 +1,4 @@
 import express from "express";
-import fetch from "node-fetch";
 import cors from "cors";
 import { config } from "dotenv";
 import Database from "better-sqlite3";
@@ -52,16 +51,8 @@ const upsertRecipe  = db.prepare(
   `INSERT INTO recipes (name, recipe) VALUES (@name, @recipe)
    ON CONFLICT(name) DO UPDATE SET recipe=excluded.recipe, created_at=CURRENT_TIMESTAMP`
 );
-const getAllRatings  = db.prepare(`SELECT name, rating FROM meal_ratings`);
-const getFavorites  = db.prepare(`SELECT name FROM meal_ratings WHERE rating = 5  ORDER BY rated_at DESC LIMIT 10`);
-const getLiked      = db.prepare(`SELECT name FROM meal_ratings WHERE rating = 4  ORDER BY rated_at DESC LIMIT 20`);
-const getDisliked   = db.prepare(`SELECT name FROM meal_ratings WHERE rating <= 2 ORDER BY rated_at DESC LIMIT 20`);
-const getHistory    = db.prepare(
-  `SELECT h.name, h.description, h.slot, h.day, h.selected_at, r.rating
-   FROM meal_history h
-   LEFT JOIN meal_ratings r ON r.name = h.name
-   ORDER BY h.selected_at DESC LIMIT 200`
-);
+// Oldest first, so the map's key order is chronological
+const getAllRatings = db.prepare(`SELECT name, rating FROM meal_ratings ORDER BY rated_at ASC`);
 
 // ── Express ──
 const app = express();
@@ -114,15 +105,9 @@ app.post("/api/meals/rate", (req, res) => {
   res.json({ ok: true });
 });
 
-// History + liked/disliked + ratings map for seeding the app on load
+// Ratings map { name: stars }, oldest first, for seeding the app on load
 app.get("/api/meals/history", (req, res) => {
-  res.json({
-    history:   getHistory.all(),
-    favorites: getFavorites.all().map(r => r.name),
-    liked:     getLiked.all().map(r => r.name),
-    disliked:  getDisliked.all().map(r => r.name),
-    ratings:   ratingsMap(),
-  });
+  res.json({ ratings: ratingsMap() });
 });
 
 // Recipe cache

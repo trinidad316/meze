@@ -43,9 +43,9 @@
 
 ## Prefs Shape
 ```js
-{ selections: { "day0_breakfast": { id, name, description, key_ingredients }, ... }, liked: [], disliked: [] }
+{ selections: { "day0_breakfast": { id, name, description, key_ingredients }, ... } }
 ```
-Last 10 liked/disliked injected into system prompt on next generate.
+Ratings (`{ name: stars }`) live in SQLite; last 10 favorites/liked/disliked are derived from them and injected into the system prompt.
 
 ## Files
 ```

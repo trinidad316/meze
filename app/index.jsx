@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SLOTS, DAYS } from "../src/constants";
 import { loadPrefs, savePrefs } from "../src/storage";
-import { fetchOptions, fetchMealHistory, logMealSelection, rateMeal } from "../src/api";
+import { fetchOptions, fetchRatings, logMealSelection, rateMeal } from "../src/api";
 import { MealSlot } from "../src/components/MealSlot";
 import { ShoppingList } from "../src/components/ShoppingList";
 import { SundaySlots } from "../src/components/SundaySlots";
@@ -11,27 +11,17 @@ import { styles } from "../src/styles";
 
 const EMPTY_SLOT = { options: [], loading: false, error: null };
 
-// Moves a meal between the rating lists used to personalize prompts.
-function applyRating(prefs, name, stars) {
-  const without = (list) => (list || []).filter(n => n !== name);
-  const next = { ...prefs, favorites: without(prefs.favorites), liked: without(prefs.liked), disliked: without(prefs.disliked) };
-  if (stars === 5) next.favorites.push(name);
-  else if (stars === 4) next.liked.push(name);
-  else if (stars >= 1 && stars <= 2) next.disliked.push(name);
-  return next;
-}
-
 export default function MealPlanner() {
   const [activeDay, setActiveDay] = useState(0);
-  const [prefs,     setPrefs]     = useState({ selections: {}, favorites: [], liked: [], disliked: [] });
+  const [prefs,     setPrefs]     = useState({ selections: {} });
   // Option lists keyed like selections: "day0_breakfast", "sunday_extended", ...
   const [slotState, setSlotState] = useState({});
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
 
   useEffect(() => {
-    Promise.all([loadPrefs(), fetchMealHistory()]).then(([saved, db]) => {
-      setPrefs({ ...saved, favorites: db.favorites, liked: db.liked, disliked: db.disliked });
-      setRatings(db.ratings || {});
+    Promise.all([loadPrefs(), fetchRatings()]).then(([saved, dbRatings]) => {
+      setPrefs({ selections: saved.selections || {} });
+      setRatings(dbRatings);
     });
   }, []);
 
@@ -52,7 +42,7 @@ export default function MealPlanner() {
     patchSlot(key, s => ({ ...s, loading: true, error: null }));
     try {
       const exclude = more ? getSlot(key).options.map(o => o.name) : [];
-      const opts = await fetchOptions(prefs, label, dayLabel, exclude);
+      const opts = await fetchOptions(ratings, label, dayLabel, exclude);
       patchSlot(key, s => ({ options: [...s.options, ...opts], loading: false, error: null }));
     } catch (e) {
       patchSlot(key, s => ({ ...s, loading: false, error: e.message }));
@@ -71,9 +61,8 @@ export default function MealPlanner() {
 
   async function handleRate(name, stars) {
     const next = ratings[name] === stars ? 0 : stars; // tapping the same star clears it
-    setRatings(r => ({ ...r, [name]: next || undefined }));
+    setRatings(({ [name]: _old, ...rest }) => (next ? { ...rest, [name]: next } : rest));
     rateMeal(name, next);
-    await updatePrefs(applyRating(prefs, name, next));
   }
 
   async function handleReset() {

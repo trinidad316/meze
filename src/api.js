@@ -66,12 +66,23 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-
 
 // ── Meal history / ratings (non-critical: failures never block the UI) ──
 
-export async function fetchMealHistory() {
+export async function fetchRatings() {
   try {
-    return await dbRequest("/api/meals/history"); // { history, favorites, liked, disliked, ratings }
+    const { ratings } = await dbRequest("/api/meals/history"); // { name: stars }, oldest first
+    return ratings || {};
   } catch {
-    return { history: [], favorites: [], liked: [], disliked: [], ratings: {} };
+    return {};
   }
+}
+
+// Derive the prompt's favorites / liked / disliked lists from the ratings map.
+function ratingLists(ratings) {
+  const names = (test) => Object.keys(ratings).filter(n => test(ratings[n]));
+  return {
+    favorites: names(r => r === 5),
+    liked:     names(r => r === 4),
+    disliked:  names(r => r >= 1 && r <= 2),
+  };
 }
 
 export async function logMealSelection(meal, slot, day) {
@@ -91,8 +102,8 @@ export async function rateMeal(name, rating) {
 
 // ── Claude-backed calls ──
 
-export async function fetchOptions(prefs, slotLabel, dayLabel, exclude = []) {
-  const options = await callClaude(500, systemPrompt(prefs), optionsPrompt(slotLabel, dayLabel, exclude));
+export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = []) {
+  const options = await callClaude(500, systemPrompt(ratingLists(ratings)), optionsPrompt(slotLabel, dayLabel, exclude));
   if (!Array.isArray(options) || !options.length) {
     throw new ApiError("No suggestions came back. Please try again.");
   }
