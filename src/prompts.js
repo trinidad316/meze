@@ -3,7 +3,7 @@ import { RULE_GROUPS, STAPLES, ONCE_PER_DAY } from "./rules";
 // Single source of truth for everything the model is told about the user.
 
 export const PROFILE = [
-  "Mediterranean meal planning for someone with Sjögren's syndrome.",
+  "Mediterranean meal planning.",
   ...RULE_GROUPS.flatMap(g => g.rules.map(r => `- ${g.title}: ${r}`)),
   `Meals they already enjoy (inspiration only, vary beyond these): ${STAPLES.map(s => s.name).join("; ")}.`,
 ].join("\n");
@@ -63,7 +63,8 @@ export function recipePrompt(mealName, slotLabel) {
     : "solo portion";
   return `Full recipe for "${mealName}" (${slotLabel}, ${portions}).
 Return ONLY:
-{"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"sjogrens_note":"..."}`;
+{"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"lesson":"...","fun_fact":"..."}
+chef_tips = practical technique and ingredient tips. lesson = 1-2 sentences teaching one cooking skill or principle behind this dish and why it works. fun_fact = 1-2 sentences on the dish, an ingredient or its origin. Don't mention health conditions.`;
 }
 
 /**

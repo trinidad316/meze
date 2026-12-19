@@ -45,10 +45,17 @@ export function RecipeView({ mealName, slotLabel }) {
             {recipe.chef_tips.map((x, i) => <Text key={i} style={[styles.recipeItem, { color: "#6B9E6B" }]}>• {x}</Text>)}
           </>}
 
-          {recipe.sjogrens_note && (
-            <View style={styles.moistureBox}>
-              <Text style={styles.recipeLabel}>MOISTURE NOTE</Text>
-              <Text style={styles.recipeItem}>{recipe.sjogrens_note}</Text>
+          {recipe.lesson && (
+            <View style={styles.lessonBox}>
+              <Text style={styles.recipeLabel}>COOKING LESSON</Text>
+              <Text style={styles.recipeItem}>{recipe.lesson}</Text>
+            </View>
+          )}
+
+          {recipe.fun_fact && (
+            <View style={styles.funBox}>
+              <Text style={styles.recipeLabel}>FUN FACT</Text>
+              <Text style={styles.recipeItem}>{recipe.fun_fact}</Text>
             </View>
           )}
 

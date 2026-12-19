@@ -66,7 +66,8 @@ export const styles = StyleSheet.create({
   recipeMeta:    { fontSize: 12, color: C.textMuted, marginBottom: 10 },
   recipeLabel:   { fontSize: 9, fontWeight: "700", letterSpacing: 2, color: C.textMuted, marginTop: 10, marginBottom: 4 },
   recipeItem:    { fontSize: 13, color: C.textSecondary, lineHeight: 20, marginBottom: 2 },
-  moistureBox:   { backgroundColor: "#edf4f7", borderLeftWidth: 2, borderLeftColor: "#7B9EA6", borderRadius: 4, padding: 8, marginTop: 10 },
+  lessonBox:     { backgroundColor: "#edf4f7", borderLeftWidth: 2, borderLeftColor: "#7B9EA6", borderRadius: 4, padding: 8, marginTop: 10 },
+  funBox:        { backgroundColor: "#faf3e6", borderLeftWidth: 2, borderLeftColor: "#E8935A", borderRadius: 4, padding: 8, marginTop: 10 },
   recipeError:   { fontSize: 13, color: "#cc3333", padding: 12, textAlign: "center" },
 
   shoppingCard:    { backgroundColor: "#f0f7f0", borderRadius: 8, borderWidth: 1, borderColor: "#c8dfc8", marginBottom: 14, overflow: "hidden" },

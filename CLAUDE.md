@@ -33,7 +33,7 @@
 
 **Recipe** response:
 ```json
-{ "prep_time", "appliance", "ingredients", "instructions", "chef_tips", "sjogrens_note" }
+{ "prep_time", "appliance", "ingredients", "instructions", "chef_tips", "lesson", "fun_fact" }
 ```
 
 **Shopping list** response (items tagged by meal):

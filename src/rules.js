@@ -9,7 +9,7 @@ export const DEFAULT_TIME_BUDGETS = { breakfast: 30, midmorning: 20, lunch: 30, 
 
 export const RULE_GROUPS = [
   { title: "Texture", color: "#7B9EA6", rules: [
-    "Everything moist, tender and easy to swallow (Sjögren's)",
+    "Everything moist, tender and easy to swallow",
     "No dry or crumbly textures",
   ]},
   { title: "Diet", color: "#6B9E6B", rules: [
