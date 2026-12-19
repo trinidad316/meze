@@ -43,3 +43,8 @@ yarn-error.*
 
 # Electron build output
 release/
+
+# Local database (ratings, notes, saved cart, recipe cache)
+data/*.db
+data/*.db-shm
+data/*.db-wal
