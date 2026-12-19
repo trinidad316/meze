@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { SLOTS } from "../constants";
-import { styles } from "../styles";
+import { styles, C } from "../styles";
 import { RecipeView } from "./RecipeView";
 import { MealJournal } from "./MealJournal";
 
@@ -16,72 +18,95 @@ function StarRating({ name, rating, onRate }) {
   );
 }
 
-export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore, contextLabel }) {
+export function MealSlot({
+  slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore,
+  contextLabel, defaultExpanded = false,
+}) {
   const meta    = SLOTS.find(s => s.key === slot);
+  const [open, setOpen] = useState(defaultExpanded);
   const options = slotData?.options || [];
   const loading = slotData?.loading || false;
-  const hasOpts = options.length > 0;
   const error   = slotData?.error;
+  // A saved pick survives restarts but its option list doesn't, so always show it.
+  const shown   = selected && !options.some(o => o.id === selected.id) ? [selected, ...options] : options;
+  const hasOpts = shown.length > 0;
+
+  function toggle() {
+    if (!open && !hasOpts && !loading) onLoad();
+    setOpen(o => !o);
+  }
+
+  const summary = selected ? selected.name
+    : loading ? "Finding options…"
+    : options.length ? `${options.length} options`
+    : "+ Add";
 
   return (
     <View style={styles.slotCard}>
-      <View style={[styles.slotHeader, { borderLeftColor: meta.color }]}>
-        <Text style={[styles.slotLabel, { color: meta.color }]}>{meta.label.toUpperCase()}</Text>
+      <TouchableOpacity style={[styles.slotRow, { borderLeftColor: meta.color }]} onPress={toggle} activeOpacity={0.7}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.slotLabel, { color: meta.color }]}>{meta.label.toUpperCase()}</Text>
+          <Text style={[styles.slotSummary, !selected && styles.slotSummaryEmpty]} numberOfLines={1}>
+            {selected && <Text style={styles.slotCheck}>✓ </Text>}{summary}
+          </Text>
+        </View>
         {selected && (
-          <TouchableOpacity onPress={onUnselect}>
+          <TouchableOpacity onPress={onUnselect} hitSlop={8}>
             <Text style={styles.clearBtn}>✕ clear</Text>
           </TouchableOpacity>
         )}
-      </View>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={C.textMuted} />
+      </TouchableOpacity>
 
-      {error && <Text style={styles.recipeError}>{error}</Text>}
+      {open && (
+        <View>
+          {error && <Text style={styles.recipeError}>{error}</Text>}
 
-      {!hasOpts && !loading && (
-        <TouchableOpacity style={styles.suggestBtn} onPress={onLoad}>
-          <Text style={[styles.suggestBtnText, { color: meta.color }]}>+ Get suggestions</Text>
-        </TouchableOpacity>
-      )}
-
-      {loading && !hasOpts && (
-        <View style={styles.slotLoading}>
-          <ActivityIndicator size="small" color={meta.color} />
-        </View>
-      )}
-
-      {options.map(opt => {
-        const isSelected = selected?.id === opt.id;
-        const starRating = ratings?.[opt.name];
-        return (
-          <View key={opt.id}>
-            <TouchableOpacity
-              style={[styles.optionRow, isSelected && styles.optionRowSelected]}
-              onPress={() => isSelected ? onUnselect() : onSelect(opt)}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
-                {isSelected && <Text style={styles.checkmark}>✓</Text>}
-              </View>
-              <View style={styles.optionText}>
-                <Text style={[styles.optionName, isSelected && styles.optionNameSelected]}>
-                  {opt.name}
-                </Text>
-                <Text style={styles.optionDesc}>{opt.description}</Text>
-                <StarRating name={opt.name} rating={starRating} onRate={onRate} />
-              </View>
+          {!hasOpts && !loading && (
+            <TouchableOpacity style={styles.suggestBtn} onPress={onLoad}>
+              <Text style={[styles.suggestBtnText, { color: meta.color }]}>+ Get suggestions</Text>
             </TouchableOpacity>
-            {isSelected && <RecipeView mealName={opt.name} slotLabel={contextLabel || meta.label} />}
-            {isSelected && <MealJournal mealName={opt.name} />}
-          </View>
-        );
-      })}
+          )}
 
-      {hasOpts && (
-        <TouchableOpacity style={styles.moreBtn} onPress={onMore} disabled={loading}>
-          {loading
-            ? <ActivityIndicator size="small" color={meta.color} />
-            : <Text style={[styles.moreBtnText, { color: meta.color }]}>+ More options</Text>
-          }
-        </TouchableOpacity>
+          {loading && !hasOpts && (
+            <View style={styles.slotLoading}>
+              <ActivityIndicator size="small" color={meta.color} />
+            </View>
+          )}
+
+          {shown.map(opt => {
+            const isSelected = selected?.id === opt.id;
+            return (
+              <View key={opt.id}>
+                <TouchableOpacity
+                  style={[styles.optionRow, isSelected && styles.optionRowSelected]}
+                  onPress={() => isSelected ? onUnselect() : onSelect(opt)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
+                    {isSelected && <Text style={styles.checkmark}>✓</Text>}
+                  </View>
+                  <View style={styles.optionText}>
+                    <Text style={[styles.optionName, isSelected && styles.optionNameSelected]}>{opt.name}</Text>
+                    <Text style={styles.optionDesc}>{opt.description}</Text>
+                    <StarRating name={opt.name} rating={ratings?.[opt.name]} onRate={onRate} />
+                  </View>
+                </TouchableOpacity>
+                {isSelected && <RecipeView mealName={opt.name} slotLabel={contextLabel || meta.label} />}
+                {isSelected && <MealJournal mealName={opt.name} />}
+              </View>
+            );
+          })}
+
+          {hasOpts && (
+            <TouchableOpacity style={styles.moreBtn} onPress={onMore} disabled={loading}>
+              {loading
+                ? <ActivityIndicator size="small" color={meta.color} />
+                : <Text style={[styles.moreBtnText, { color: meta.color }]}>+ More options</Text>
+              }
+            </TouchableOpacity>
+          )}
+        </View>
       )}
     </View>
   );

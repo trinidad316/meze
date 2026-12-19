@@ -33,6 +33,8 @@ export function SundaySlots({ slotState, selections, ratings, onSelect, onUnsele
       </View>
 
       <MealSlot
+        key={key}
+        defaultExpanded
         slot={mode.slot}
         contextLabel={mode.label}
         slotData={slotDat}

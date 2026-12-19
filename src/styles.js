@@ -8,16 +8,18 @@ export const C = {
 
 export const styles = StyleSheet.create({
   root:   { flex: 1, backgroundColor: C.bg },
-  scroll: { padding: 16, paddingBottom: 48 },
+  scroll: { padding: 16, paddingBottom: 48, width: "100%", maxWidth: 720, alignSelf: "center" },
 
-  header:      { alignItems: "center", marginBottom: 20, marginTop: 8, position: "relative", alignSelf: "stretch" },
-  headerIcons: { position: "absolute", right: 0, top: 0, flexDirection: "row", gap: 6 },
+  header:      { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18, marginTop: 4 },
+  brand:       { flexDirection: "row", alignItems: "center", gap: 10 },
+  brandLogo:   { width: 40, height: 40 },
+  headerTitle: { fontSize: 24, fontWeight: "700", color: C.textPrimary, letterSpacing: 0.5 },
+  headerSub:   { fontSize: 10, color: C.textMuted, letterSpacing: 3, textTransform: "uppercase", marginTop: 1 },
+  headerIcons: { flexDirection: "row", gap: 6 },
   iconBtn:     { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
   iconBtnWarn: { borderColor: "#cc3333", backgroundColor: "#fdf0f0" },
   iconBadge:   { position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.terracotta, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
   iconBadgeText:{ color: "#fff", fontSize: 10, fontWeight: "700" },
-  headerTitle: { fontSize: 30, fontWeight: "700", color: C.textPrimary, letterSpacing: 1 },
-  headerSub:   { fontSize: 12, color: C.textMuted, letterSpacing: 4, textTransform: "uppercase", marginTop: 2 },
 
   tabs:          { flexDirection: "row", marginBottom: 16, gap: 6 },
   tab:           { flex: 1, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: C.border, alignItems: "center" },
@@ -27,6 +29,10 @@ export const styles = StyleSheet.create({
 
   slotCard:   { backgroundColor: C.card, borderRadius: 10, borderWidth: 1, borderColor: C.border, marginBottom: 12, overflow: "hidden" },
   slotHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, borderLeftWidth: 3, backgroundColor: "#faf6f1" },
+  slotRow:    { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderLeftWidth: 3, backgroundColor: "#faf6f1" },
+  slotSummary:{ fontSize: 14, fontWeight: "600", color: C.textPrimary, marginTop: 2 },
+  slotSummaryEmpty: { fontWeight: "400", color: C.textMuted },
+  slotCheck:  { color: "#6B9E6B" },
   slotLabel:  { fontSize: 10, fontWeight: "700", letterSpacing: 2 },
   clearBtn:   { fontSize: 11, color: C.textMuted },
 

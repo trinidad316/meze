@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView } from "react-native";
+import { View, Text, Image, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SLOTS, DAYS } from "../src/constants";
 import { loadPrefs, savePrefs } from "../src/storage";
@@ -96,6 +96,13 @@ export default function MealPlanner() {
       <ScrollView contentContainerStyle={styles.scroll}>
 
         <View style={styles.header}>
+          <View style={styles.brand}>
+            <Image source={require("../assets/fish_icon.png")} style={styles.brandLogo} resizeMode="contain" />
+            <View>
+              <Text style={styles.headerTitle}>Meze</Text>
+              <Text style={styles.headerSub}>Meal Planner</Text>
+            </View>
+          </View>
           <View style={styles.headerIcons}>
             {mealCount > 0 && (
               <IconButton
@@ -108,8 +115,6 @@ export default function MealPlanner() {
             <IconButton name="settings-outline" label="Rules" onPress={() => setRulesOpen(true)} />
             <IconButton name="cart-outline" label="Shopping list" badge={mealCount} onPress={() => setCartOpen(true)} />
           </View>
-          <Text style={styles.headerTitle}>Meze</Text>
-          <Text style={styles.headerSub}>Meal Planner</Text>
         </View>
 
         <View style={styles.tabs}>
@@ -143,7 +148,7 @@ export default function MealPlanner() {
             const key = `day${activeDay}_${slot.key}`;
             return (
               <MealSlot
-                key={slot.key}
+                key={`${activeDay}_${slot.key}`}
                 slot={slot.key}
                 slotData={getSlot(key)}
                 selected={prefs.selections[key]}
