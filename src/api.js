@@ -135,7 +135,7 @@ export async function fetchRecipe(mealName, slotLabel, { refresh = false } = {})
 export async function fetchShoppingList(selections) {
   const meals = Object.entries(selections)
     .filter(([, o]) => o)
-    .map(([key, o]) => ({ name: o.name, dinner: key.endsWith("_dinner") || key.startsWith("sunday_") }));
+    .map(([key, o]) => ({ name: o.name, dinner: key.endsWith("_dinner") || key === "sunday_extended" || key === "sunday_lighter" }));
   const list = await callClaude(600, systemPrompt(), shoppingPrompt(meals));
   if (!list || typeof list !== "object" || Array.isArray(list)) {
     throw new ApiError("The shopping list came back malformed. Please try again.");

@@ -17,6 +17,7 @@ export const RULE_GROUPS = [
   { title: "Breakfast", color: "#E8935A", rules: [
     "The first meal is early, so keep it light: easy to make (about 10 minutes) and small in volume",
     "Example: 3 soft-boiled runny eggs, toast, avocado (add olive oil or mash the avocado generously so the toast isn't dry)",
+    "Exception: the Sunday special breakfast. More time and effort is welcome, and saucy one-pan dishes like shakshuka are ideal",
   ]},
   { title: "Dinner & leftovers", color: "#C17B5A", rules: [
     "Every dinner makes 2 portions and lasts 2 days",
@@ -31,7 +32,7 @@ export const RULE_GROUPS = [
     "Chicken, salmon, eggs, turkey, legumes",
   ]},
   { title: "Appliances", color: "#7B9EA6", rules: [
-    "Cast iron, sheet pan/oven, stovetop, blender",
+    "Cast iron skillet and cast iron pot (Dutch oven style, for braises), sheet pan/oven, stovetop, blender",
     "Cuisinart GR-6S Contact Griddler (smokeless grill, contact grill, panini press, full grill, full griddle, half grill/half griddle)",
     "No Instant Pot",
   ]},
