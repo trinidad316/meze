@@ -9,6 +9,7 @@ import { ShoppingList } from "../src/components/ShoppingList";
 import { IconButton } from "../src/components/IconButton";
 import { RulesView } from "../src/components/RulesView";
 import { Sheet } from "../src/components/Sheet";
+import { OptimizePlan } from "../src/components/OptimizePlan";
 import { SundaySlots } from "../src/components/SundaySlots";
 import { styles } from "../src/styles";
 
@@ -22,6 +23,8 @@ export default function MealPlanner() {
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
   const [cartOpen,  setCartOpen]  = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [optimizeOpen, setOptimizeOpen] = useState(false);
+  const [buildToken, setBuildToken] = useState(0);   // bump to rebuild the cart
   const [cartKey,   setCartKey]   = useState(0);     // bump to remount the cart after a reset
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -76,6 +79,15 @@ export default function MealPlanner() {
     rateMeal(name, next);
   }
 
+  // Applies optimizer swaps, then opens the cart and rebuilds it.
+  async function handleOptimizeApply(selections) {
+    setOptimizeOpen(false);
+    const saving = updatePrefs({ ...prefs, selections });
+    setCartOpen(true);
+    setBuildToken(t => t + 1);
+    await saving;
+  }
+
   // First tap arms the reset (icon turns red); a second tap within 3s confirms.
   async function handleReset() {
     if (!confirmReset) {
@@ -112,6 +124,9 @@ export default function MealPlanner() {
                 warn={confirmReset}
                 onPress={handleReset}
               />
+            )}
+            {mealCount >= 2 && (
+              <IconButton name="sparkles-outline" label="Optimize plan" onPress={() => setOptimizeOpen(true)} />
             )}
             <IconButton name="settings-outline" label="Rules" onPress={() => setRulesOpen(true)} />
             <IconButton name="cart-outline" label="Shopping list" badge={mealCount} onPress={() => setCartOpen(true)} />
@@ -166,7 +181,11 @@ export default function MealPlanner() {
 
       </ScrollView>
 
-      <ShoppingList key={cartKey} selections={prefs.selections} visible={cartOpen} onClose={() => setCartOpen(false)} />
+      <ShoppingList key={cartKey} selections={prefs.selections} visible={cartOpen} onClose={() => setCartOpen(false)} buildToken={buildToken} />
+
+      <Sheet visible={optimizeOpen} onClose={() => setOptimizeOpen(false)} title="Optimize plan">
+        <OptimizePlan selections={prefs.selections} onApply={handleOptimizeApply} />
+      </Sheet>
 
       <Sheet visible={rulesOpen} onClose={() => setRulesOpen(false)} title="Rules & Staples">
         <RulesView />

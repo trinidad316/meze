@@ -53,6 +53,7 @@ app/_layout.jsx              root layout (expo-router)
 app/index.jsx                MealPlanner screen — imports from src/
 src/constants.js             SLOTS, DAYS, model/API constants
 src/rules.js                 rules + staples (gear icon popup, feeds prompts)
+src/plan.js                  plan helpers: labels, ingredient counts, once-a-day clash check
 src/prompts.js               system/user prompt builders (profile built from rules.js)
 src/storage.js               loadPrefs, savePrefs (AsyncStorage)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
@@ -62,6 +63,7 @@ src/components/RecipeView.jsx
 src/components/ShoppingList.jsx
 src/components/SundaySlots.jsx
 src/components/RulesView.jsx   rules + staples content
+src/components/OptimizePlan.jsx  sparkle-icon popup: suggests swaps, applies them, rebuilds the cart
 src/components/Sheet.jsx       bottom-sheet popup (cart, rules)
 src/components/IconButton.jsx  header icon buttons (reset, rules, cart)
 src/components/MealJournal.jsx per-meal notes + cooked counter (SQLite `meal_journal`)

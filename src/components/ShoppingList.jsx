@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { fetchShoppingList, cartSignature, loadCart, saveCart } from "../api";
 import { styles } from "../styles";
@@ -14,12 +14,20 @@ const SHOP_CATEGORIES = [
 const itemKey = (cat, item) => `${cat}:${item}`;
 
 /** The cart popup. Mounted all the time so the saved cart loads once; `visible` opens it. */
-export function ShoppingList({ selections, visible, onClose }) {
+export function ShoppingList({ selections, visible, onClose, buildToken }) {
   const [cart,    setCart]    = useState(null); // { signature, list, checked }
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState(null);
 
   useEffect(() => { loadCart().then(setCart); }, []);
+
+  // A changed token means "rebuild now" (e.g. after the plan optimizer applied swaps).
+  const lastToken = useRef(buildToken);
+  useEffect(() => {
+    if (buildToken === lastToken.current) return;
+    lastToken.current = buildToken;
+    build();
+  }, [buildToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const signature = useMemo(() => cartSignature(selections), [selections]);
   const count     = Object.values(selections).filter(Boolean).length;

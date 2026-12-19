@@ -76,3 +76,14 @@ Return ONLY:
 {"produce":[{"item":"2 lb potatoes","for":["Meal name"]}],"protein":[...],"dairy":[...],"pantry":[...]}
 Omit empty categories.`;
 }
+
+/** plan: [{ key, label, name, key_ingredients }] */
+export function optimizePrompt(plan) {
+  const lines = plan.map(m => `- ${m.key} [${m.label}]: ${m.name} (${(m.key_ingredients || []).join(", ")})`);
+  return `Here is my planned week (slot key [when]: meal (key ingredients)):
+${lines.join("\n")}
+Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Sunday as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
+Return ONLY:
+{"summary":"1-2 sentences","changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
+Use an empty changes array if the plan is already tight.`;
+}

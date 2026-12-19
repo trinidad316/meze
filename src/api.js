@@ -1,5 +1,6 @@
 import { API_URL, DB_URL, CLAUDE_MODEL } from "./constants";
-import { systemPrompt, optionsPrompt, recipePrompt, shoppingPrompt } from "./prompts";
+import { systemPrompt, optionsPrompt, recipePrompt, shoppingPrompt, optimizePrompt } from "./prompts";
+import { planLabel } from "./plan";
 
 export class ApiError extends Error {}
 
@@ -221,4 +222,24 @@ export async function fetchShoppingList(selections) {
     throw new ApiError("The shopping list came back malformed. Please try again.");
   }
   return normalizeList(raw);
+}
+
+/** Asks Claude for swaps that reduce ingredient variety. Returns { summary, changes: [{ key, from, to, reason }] }. */
+export async function optimizePlan(selections) {
+  const plan = Object.entries(selections)
+    .filter(([, o]) => o)
+    .map(([key, o]) => ({ key, label: planLabel(key), name: o.name, key_ingredients: o.key_ingredients }));
+  const raw = await callClaude(1000, systemPrompt(), optimizePrompt(plan));
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.changes)) {
+    throw new ApiError("The optimizer's answer was malformed. Please try again.");
+  }
+  const changes = raw.changes
+    .filter(c => selections[c?.key] && c.to?.name && c.to.name !== selections[c.key].name)
+    .map(c => ({
+      key: c.key,
+      from: selections[c.key],
+      to: { ...c.to, id: slugify(c.to.name), key_ingredients: c.to.key_ingredients || [] },
+      reason: c.reason || "",
+    }));
+  return { summary: raw.summary || "", changes };
 }
