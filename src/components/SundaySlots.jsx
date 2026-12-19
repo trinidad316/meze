@@ -34,6 +34,7 @@ export function SundaySlots({ slotState, selections, ratings, onSelect, onUnsele
 
       <MealSlot
         slot={mode.slot}
+        contextLabel={mode.label}
         slotData={slotDat}
         selected={selections[key]}
         ratings={ratings}

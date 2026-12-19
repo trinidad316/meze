@@ -16,7 +16,7 @@ function StarRating({ name, rating, onRate }) {
   );
 }
 
-export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore }) {
+export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore, contextLabel }) {
   const meta    = SLOTS.find(s => s.key === slot);
   const options = slotData?.options || [];
   const loading = slotData?.loading || false;
@@ -69,7 +69,7 @@ export function MealSlot({ slot, slotData, selected, ratings, onSelect, onUnsele
                 <StarRating name={opt.name} rating={starRating} onRate={onRate} />
               </View>
             </TouchableOpacity>
-            {isSelected && <RecipeView mealName={opt.name} slotLabel={meta.label} />}
+            {isSelected && <RecipeView mealName={opt.name} slotLabel={contextLabel || meta.label} />}
             {isSelected && <MealJournal mealName={opt.name} />}
           </View>
         );
