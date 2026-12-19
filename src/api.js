@@ -185,6 +185,12 @@ export async function saveCart(cart) {
   } catch { /* the cart still works for this session */ }
 }
 
+export async function clearCart() {
+  try {
+    await dbRequest("/api/cart", { method: "DELETE" });
+  } catch { /* non-critical */ }
+}
+
 // Accept items as strings or { item, for }; always return { item, for: [] }.
 function normalizeList(raw) {
   const list = {};

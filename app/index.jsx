@@ -3,14 +3,15 @@ import { View, Text, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SLOTS, DAYS } from "../src/constants";
 import { loadPrefs, savePrefs } from "../src/storage";
-import { fetchOptions, fetchRatings, logMealSelection, rateMeal } from "../src/api";
+import { fetchOptions, fetchRatings, logMealSelection, rateMeal, clearCart } from "../src/api";
 import { MealSlot } from "../src/components/MealSlot";
 import { ShoppingList } from "../src/components/ShoppingList";
+import { IconButton } from "../src/components/IconButton";
 import { RulesView } from "../src/components/RulesView";
+import { Sheet } from "../src/components/Sheet";
 import { SundaySlots } from "../src/components/SundaySlots";
 import { styles } from "../src/styles";
 
-const TABS = [...DAYS, "Rules"];
 const EMPTY_SLOT = { options: [], loading: false, error: null };
 
 export default function MealPlanner() {
@@ -19,6 +20,10 @@ export default function MealPlanner() {
   // Option lists keyed like selections: "day0_breakfast", "sunday_extended", ...
   const [slotState, setSlotState] = useState({});
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
+  const [cartOpen,  setCartOpen]  = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [cartKey,   setCartKey]   = useState(0);     // bump to remount the cart after a reset
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     Promise.all([loadPrefs(), fetchRatings()]).then(([saved, dbRatings]) => {
@@ -70,12 +75,20 @@ export default function MealPlanner() {
     rateMeal(name, next);
   }
 
+  // First tap arms the reset (icon turns red); a second tap within 3s confirms.
   async function handleReset() {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setTimeout(() => setConfirmReset(false), 3000);
+      return;
+    }
+    setConfirmReset(false);
     setSlotState({});
-    await updatePrefs({ ...prefs, selections: {} });
+    await Promise.all([updatePrefs({ ...prefs, selections: {} }), clearCart()]);
+    setCartKey(k => k + 1);
   }
 
-  const isRules  = activeDay === TABS.length - 1;
+  const mealCount = Object.values(prefs.selections).filter(Boolean).length;
   const isSunday = activeDay === 3;
 
   return (
@@ -83,17 +96,24 @@ export default function MealPlanner() {
       <ScrollView contentContainerStyle={styles.scroll}>
 
         <View style={styles.header}>
+          <View style={styles.headerIcons}>
+            {mealCount > 0 && (
+              <IconButton
+                name={confirmReset ? "alert-circle-outline" : "refresh-outline"}
+                label="Reset week"
+                warn={confirmReset}
+                onPress={handleReset}
+              />
+            )}
+            <IconButton name="settings-outline" label="Rules" onPress={() => setRulesOpen(true)} />
+            <IconButton name="cart-outline" label="Shopping list" badge={mealCount} onPress={() => setCartOpen(true)} />
+          </View>
           <Text style={styles.headerTitle}>Meze</Text>
           <Text style={styles.headerSub}>Meal Planner</Text>
-          {Object.keys(prefs.selections).length > 0 && (
-            <TouchableOpacity onPress={handleReset} style={styles.resetBtn}>
-              <Text style={styles.resetBtnText}>Reset Week</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
         <View style={styles.tabs}>
-          {TABS.map((label, i) => (
+          {DAYS.map((label, i) => (
             <TouchableOpacity
               key={i}
               style={[styles.tab, activeDay === i && styles.tabActive]}
@@ -106,11 +126,8 @@ export default function MealPlanner() {
           ))}
         </View>
 
-        {!isRules && <ShoppingList selections={prefs.selections} />}
 
-        {isRules ? (
-          <RulesView />
-        ) : isSunday ? (
+        {isSunday ? (
           <SundaySlots
             slotState={slotState}
             selections={prefs.selections}
@@ -142,6 +159,12 @@ export default function MealPlanner() {
         )}
 
       </ScrollView>
+
+      <ShoppingList key={cartKey} selections={prefs.selections} visible={cartOpen} onClose={() => setCartOpen(false)} />
+
+      <Sheet visible={rulesOpen} onClose={() => setRulesOpen(false)} title="Rules & Staples">
+        <RulesView />
+      </Sheet>
     </SafeAreaView>
   );
 }

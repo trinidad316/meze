@@ -52,7 +52,7 @@ Ratings (`{ name: stars }`) live in SQLite; last 10 favorites/liked/disliked are
 app/_layout.jsx              root layout (expo-router)
 app/index.jsx                MealPlanner screen — imports from src/
 src/constants.js             SLOTS, DAYS, model/API constants
-src/rules.js                 rules + staples (rendered on Rules tab, feeds prompts)
+src/rules.js                 rules + staples (gear icon popup, feeds prompts)
 src/prompts.js               system/user prompt builders (profile built from rules.js)
 src/storage.js               loadPrefs, savePrefs (AsyncStorage)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
@@ -61,7 +61,9 @@ src/components/MealSlot.jsx
 src/components/RecipeView.jsx
 src/components/ShoppingList.jsx
 src/components/SundaySlots.jsx
-src/components/RulesView.jsx   Rules tab
+src/components/RulesView.jsx   rules + staples content
+src/components/Sheet.jsx       bottom-sheet popup (cart, rules)
+src/components/IconButton.jsx  header icon buttons (reset, rules, cart)
 src/components/MealJournal.jsx per-meal notes + cooked counter (SQLite `meal_journal`)
 server/index.mjs             Express proxy → Anthropic API (port 3001)
 electron/main.js             Electron entry — handles dev + packaged modes

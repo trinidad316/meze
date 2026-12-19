@@ -10,7 +10,12 @@ export const styles = StyleSheet.create({
   root:   { flex: 1, backgroundColor: C.bg },
   scroll: { padding: 16, paddingBottom: 48 },
 
-  header:      { alignItems: "center", marginBottom: 20, marginTop: 8 },
+  header:      { alignItems: "center", marginBottom: 20, marginTop: 8, position: "relative", alignSelf: "stretch" },
+  headerIcons: { position: "absolute", right: 0, top: 0, flexDirection: "row", gap: 6 },
+  iconBtn:     { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
+  iconBtnWarn: { borderColor: "#cc3333", backgroundColor: "#fdf0f0" },
+  iconBadge:   { position: "absolute", top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.terracotta, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  iconBadgeText:{ color: "#fff", fontSize: 10, fontWeight: "700" },
   headerTitle: { fontSize: 30, fontWeight: "700", color: C.textPrimary, letterSpacing: 1 },
   headerSub:   { fontSize: 12, color: C.textMuted, letterSpacing: 4, textTransform: "uppercase", marginTop: 2 },
 
@@ -106,4 +111,11 @@ export const styles = StyleSheet.create({
   cartItem:     { flex: 1, fontSize: 13, color: C.textSecondary, lineHeight: 19 },
   cartItemDone: { textDecorationLine: "line-through", color: C.textMuted },
   cartFor:      { fontSize: 11, color: C.textMuted },
+
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(44,31,10,0.45)", justifyContent: "flex-end" },
+  modalSheet:    { backgroundColor: C.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: "85%", paddingBottom: 24 },
+  modalHeader:   { flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: C.border },
+  modalTitle:    { flex: 1, fontSize: 16, fontWeight: "700", color: C.textPrimary },
+  modalSub:      { fontSize: 12, color: C.textMuted },
+  modalBody:     { padding: 16 },
 });

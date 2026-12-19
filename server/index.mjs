@@ -79,6 +79,7 @@ const saveCart      = db.prepare(
   `INSERT INTO shopping_cart (id, data) VALUES (1, @data)
    ON CONFLICT(id) DO UPDATE SET data=excluded.data`
 );
+const deleteCart    = db.prepare(`DELETE FROM shopping_cart`);
 const getAllRatings = db.prepare(`SELECT name, rating FROM meal_ratings ORDER BY rated_at ASC`);
 
 // ── Express ──
@@ -183,6 +184,11 @@ app.put("/api/cart", (req, res) => {
     return res.status(400).json({ error: "signature and list required" });
   }
   saveCart.run({ data: JSON.stringify({ signature, list, checked: checked || {} }) });
+  res.json({ ok: true });
+});
+
+app.delete("/api/cart", (req, res) => {
+  deleteCart.run();
   res.json({ ok: true });
 });
 

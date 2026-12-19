@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { fetchShoppingList, cartSignature, loadCart, saveCart } from "../api";
 import { styles } from "../styles";
+import { Sheet } from "./Sheet";
 
 const SHOP_CATEGORIES = [
   { key: "produce", label: "PRODUCE", color: "#4a7a4a" },
@@ -12,21 +13,19 @@ const SHOP_CATEGORIES = [
 
 const itemKey = (cat, item) => `${cat}:${item}`;
 
-export function ShoppingList({ selections }) {
-  const [cart,     setCart]     = useState(null); // { signature, list, checked }
-  const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState(null);
-  const [expanded, setExpanded] = useState(false);
+/** The cart popup. Mounted all the time so the saved cart loads once; `visible` opens it. */
+export function ShoppingList({ selections, visible, onClose }) {
+  const [cart,    setCart]    = useState(null); // { signature, list, checked }
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState(null);
 
   useEffect(() => { loadCart().then(setCart); }, []);
 
   const signature = useMemo(() => cartSignature(selections), [selections]);
   const count     = Object.values(selections).filter(Boolean).length;
-  if (count === 0) return null;
-
-  const stale = !!cart && cart.signature !== signature;
-  const items = cart ? SHOP_CATEGORIES.flatMap(c => (cart.list[c.key] || []).map(i => itemKey(c.key, i.item))) : [];
-  const remaining = items.filter(k => !cart.checked[k]).length;
+  const stale     = !!cart && cart.signature !== signature;
+  const items     = cart ? SHOP_CATEGORIES.flatMap(c => (cart.list[c.key] || []).map(i => itemKey(c.key, i.item))) : [];
+  const remaining = cart ? items.filter(k => !cart.checked[k]).length : 0;
 
   async function build() {
     setLoading(true);
@@ -57,65 +56,59 @@ export function ShoppingList({ selections }) {
     saveCart(next);
   }
 
-  const badge = loading ? "building…" : !cart ? `${count} meal${count > 1 ? "s" : ""}` : `${remaining} to buy`;
+  const subtitle = cart ? `${remaining} to buy` : `${count} meal${count === 1 ? "" : "s"}`;
 
   return (
-    <View style={styles.shoppingCard}>
-      <TouchableOpacity onPress={() => setExpanded(e => !e)} style={styles.cartHeader}>
-        <Text style={styles.cartTitle}>Shopping List</Text>
-        <Text style={styles.cartBadge}>{badge}</Text>
-        <Text style={styles.cartChevron}>{expanded ? "▲" : "▼"}</Text>
-      </TouchableOpacity>
+    <Sheet visible={visible} onClose={onClose} title="Shopping List" subtitle={subtitle}>
+      {count === 0 && <Text style={styles.shopItem}>Pick some meals first, then build your list.</Text>}
 
-      {expanded && (
-        <View style={styles.cartBody}>
-          {loading && <ActivityIndicator size="small" color="#4a7a4a" style={{ marginVertical: 12 }} />}
+      {count > 0 && loading && <ActivityIndicator size="small" color="#4a7a4a" style={{ marginVertical: 12 }} />}
 
-          {!loading && error && <Text style={styles.shoppingError}>{error}</Text>}
+      {count > 0 && !loading && error && <Text style={styles.shoppingError}>{error}</Text>}
 
-          {!loading && (!cart || error) && (
-            <TouchableOpacity style={styles.cartAction} onPress={build}>
-              <Text style={styles.cartActionText}>{error ? "Try again" : "Build shopping list"}</Text>
-            </TouchableOpacity>
-          )}
-
-          {!loading && cart && (
-            <>
-              <View style={styles.cartNotice}>
-                <Text style={styles.cartNoticeText}>
-                  {stale ? "Your meals changed since this list was built." : "Built from your selected meals and cached recipes."}
-                </Text>
-                <TouchableOpacity style={styles.cartAction} onPress={build}>
-                  <Text style={styles.cartActionText}>{stale ? "Rebuild" : "Refresh"}</Text>
-                </TouchableOpacity>
-              </View>
-
-              {items.length === 0 && <Text style={styles.shopItem}>Nothing to buy.</Text>}
-
-              {SHOP_CATEGORIES.filter(c => cart.list[c.key]?.length).map(cat => (
-                <View key={cat.key} style={styles.shopCat}>
-                  <Text style={[styles.shopCatLabel, { color: cat.color }]}>{cat.label}</Text>
-                  {cart.list[cat.key].map((entry, i) => {
-                    const key  = itemKey(cat.key, entry.item);
-                    const done = !!cart.checked[key];
-                    return (
-                      <TouchableOpacity key={i} style={styles.cartRow} onPress={() => toggle(key)} activeOpacity={0.7}>
-                        <View style={[styles.cartBox, done && styles.cartBoxOn]}>
-                          {done && <Text style={styles.checkmark}>✓</Text>}
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[styles.cartItem, done && styles.cartItemDone]}>{entry.item}</Text>
-                          {entry.for?.length > 0 && <Text style={styles.cartFor}>for {entry.for.join(", ")}</Text>}
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              ))}
-            </>
-          )}
-        </View>
+      {count > 0 && !loading && (!cart || error) && (
+        <TouchableOpacity style={styles.cartAction} onPress={build}>
+          <Text style={styles.cartActionText}>{error ? "Try again" : "Build shopping list"}</Text>
+        </TouchableOpacity>
       )}
-    </View>
+
+      {!loading && cart && (
+        <>
+          {count > 0 && (
+            <View style={styles.cartNotice}>
+              <Text style={styles.cartNoticeText}>
+                {stale ? "Your meals changed since this list was built." : "Built from your selected meals and cached recipes."}
+              </Text>
+              <TouchableOpacity style={styles.cartAction} onPress={build}>
+                <Text style={styles.cartActionText}>{stale ? "Rebuild" : "Refresh"}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {items.length === 0 && <Text style={styles.shopItem}>Nothing to buy.</Text>}
+
+          {SHOP_CATEGORIES.filter(c => cart.list[c.key]?.length).map(cat => (
+            <View key={cat.key} style={styles.shopCat}>
+              <Text style={[styles.shopCatLabel, { color: cat.color }]}>{cat.label}</Text>
+              {cart.list[cat.key].map((entry, i) => {
+                const key  = itemKey(cat.key, entry.item);
+                const done = !!cart.checked[key];
+                return (
+                  <TouchableOpacity key={i} style={styles.cartRow} onPress={() => toggle(key)} activeOpacity={0.7}>
+                    <View style={[styles.cartBox, done && styles.cartBoxOn]}>
+                      {done && <Text style={styles.checkmark}>✓</Text>}
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.cartItem, done && styles.cartItemDone]}>{entry.item}</Text>
+                      {entry.for?.length > 0 && <Text style={styles.cartFor}>for {entry.for.join(", ")}</Text>}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ))}
+        </>
+      )}
+    </Sheet>
   );
 }
