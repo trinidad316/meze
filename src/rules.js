@@ -13,6 +13,7 @@ export const RULE_GROUPS = [
   ]},
   { title: "Flavor", color: "#E8935A", rules: [
     "Bold and flavor-forward: lemon, garlic, olive oil, herbs, capers, olives",
+    "Tangy fermented foods like sauerkraut are welcome",
   ]},
   { title: "Breakfast", color: "#E8935A", rules: [
     "The first meal is early, so keep it light: easy to make (about 10 minutes) and small in volume",
@@ -44,5 +45,6 @@ export const STAPLES = [
   { name: "Creamy Chicken & Penne", slot: "Dinner", note: "One pan, zucchini and tomatoes in a bone broth cream sauce. Reheats well; heavier on dairy." },
   { name: "Cast Iron Braised Chicken Thighs", slot: "Dinner", note: "Ginger, cinnamon, potatoes. Ideal leftovers; needs an overnight dry brine." },
   { name: "Soft-Boiled Eggs, Toast & Avocado", slot: "Breakfast", note: "3 runny eggs. The model for a light, quick first meal." },
+  { name: "Sauerkraut & Cheese Sandwich", slot: "Breakfast", note: "Quick weekday breakfast, not for Sunday. Press it in the Griddler so the cheese melts; the sauerkraut keeps it moist." },
   { name: "Pan-Seared Chicken Thigh Caesar Wrap", slot: "Lunch", note: "Skip the croutons and warm the tortilla only until soft." },
 ];
