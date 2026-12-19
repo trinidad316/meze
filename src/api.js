@@ -123,8 +123,8 @@ export async function updateJournal(name, changes) {
 
 // ── Claude-backed calls ──
 
-export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = []) {
-  const options = await callClaude(500, systemPrompt(ratingLists(ratings)), optionsPrompt(slotLabel, dayLabel, exclude));
+export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = [], planned = []) {
+  const options = await callClaude(500, systemPrompt(ratingLists(ratings)), optionsPrompt(slotLabel, dayLabel, exclude, planned));
   if (!Array.isArray(options) || !options.length) {
     throw new ApiError("No suggestions came back. Please try again.");
   }
@@ -134,14 +134,20 @@ export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = []) {
 
 const isRecipe = (r) => r && Array.isArray(r.ingredients) && Array.isArray(r.instructions);
 
+async function cachedRecipe(mealName) {
+  try {
+    const { recipe } = await dbRequest(`/api/recipes?name=${encodeURIComponent(mealName)}`);
+    return isRecipe(recipe) ? recipe : null;
+  } catch {
+    return null; // cache miss or server issue
+  }
+}
+
 /** Recipes are cached in the DB by meal name; pass refresh to regenerate. */
 export async function fetchRecipe(mealName, slotLabel, { refresh = false } = {}) {
-  const query = `?name=${encodeURIComponent(mealName)}`;
   if (!refresh) {
-    try {
-      const { recipe } = await dbRequest(`/api/recipes${query}`);
-      if (isRecipe(recipe)) return recipe;
-    } catch { /* cache miss or server issue: generate instead */ }
+    const cached = await cachedRecipe(mealName);
+    if (cached) return cached;
   }
 
   const recipe = await callClaude(900, systemPrompt(), recipePrompt(mealName, slotLabel));
@@ -153,13 +159,60 @@ export async function fetchRecipe(mealName, slotLabel, { refresh = false } = {})
   return recipe;
 }
 
-export async function fetchShoppingList(selections) {
-  const meals = Object.entries(selections)
+const CART_CATEGORIES = ["produce", "protein", "dairy", "pantry"];
+
+/** Stable across selection order: same set of meals, same signature. */
+export function cartSignature(selections) {
+  return Object.entries(selections)
     .filter(([, o]) => o)
-    .map(([key, o]) => ({ name: o.name, dinner: key.endsWith("_dinner") || key === "sunday_extended" || key === "sunday_lighter" }));
-  const list = await callClaude(600, systemPrompt(), shoppingPrompt(meals));
-  if (!list || typeof list !== "object" || Array.isArray(list)) {
-    throw new ApiError("The shopping list came back malformed. Please try again.");
+    .map(([key, o]) => `${key}:${o.name}`)
+    .sort()
+    .join("|");
+}
+
+export async function loadCart() {
+  try {
+    const { cart } = await dbRequest("/api/cart");
+    return cart;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCart(cart) {
+  try {
+    await dbRequest("/api/cart", { method: "PUT", body: cart });
+  } catch { /* the cart still works for this session */ }
+}
+
+// Accept items as strings or { item, for }; always return { item, for: [] }.
+function normalizeList(raw) {
+  const list = {};
+  for (const cat of CART_CATEGORIES) {
+    const items = (Array.isArray(raw[cat]) ? raw[cat] : [])
+      .map(i => (typeof i === "string" ? { item: i, for: [] } : { item: i?.item, for: Array.isArray(i?.for) ? i.for : [] }))
+      .filter(i => i.item);
+    if (items.length) list[cat] = items;
   }
   return list;
+}
+
+/** Builds the cart from the recipes you've cached, falling back to each meal's key ingredients. */
+export async function fetchShoppingList(selections) {
+  const picked = Object.entries(selections).filter(([, o]) => o);
+  const meals = await Promise.all(picked.map(async ([key, o]) => {
+    const recipe = await cachedRecipe(o.name);
+    return {
+      name: o.name,
+      dinner: key.endsWith("_dinner") || key === "sunday_extended" || key === "sunday_lighter",
+      ingredients: recipe ? recipe.ingredients : o.key_ingredients || [],
+      fromRecipe: !!recipe,
+    };
+  }));
+
+  const raw = await callClaude(1200, systemPrompt(), shoppingPrompt(meals));
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ApiError("The shopping list came back malformed. Please try again.");
+  }
+  return normalizeList(raw);
 }

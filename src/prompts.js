@@ -24,9 +24,13 @@ USER DISLIKED (1-2★ — avoid these and similar): ${list(disliked)}`
   return `${PROFILE}${ratings}\n${JSON_ONLY}`;
 }
 
-export function optionsPrompt(slotLabel, dayLabel, exclude = []) {
+/** planned: [{ name, key_ingredients }] — meals already picked for the week. */
+export function optionsPrompt(slotLabel, dayLabel, exclude = [], planned = []) {
   const excludeNote = exclude.length ? `Exclude: ${exclude.join(", ")}.` : "";
-  return `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote}
+  const plannedNote = planned.length
+    ? `Already in the cart this week: ${planned.map(m => `${m.name} (${(m.key_ingredients || []).join(", ")})`).join("; ")}. Prefer options that reuse these ingredients so little new needs buying.`
+    : "";
+  return `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote} ${plannedNote}
 Return ONLY a JSON array:
 [{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items to buy"]},...]`;
 }
@@ -42,12 +46,22 @@ Return ONLY:
 {"prep_time":"...","appliance":"...","ingredients":["..."],"instructions":["..."],"chef_tips":["..."],"sjogrens_note":"..."}`;
 }
 
-/** meals: [{ name, dinner }] — dinners make 2 portions, everything else is solo. */
+/**
+ * meals: [{ name, dinner, ingredients, fromRecipe }]
+ * fromRecipe meals carry their full recipe ingredients (already scaled); the rest
+ * only have key ingredients, so quantities are estimated (dinners = 2 portions).
+ */
 export function shoppingPrompt(meals) {
-  const described = meals.map(m => (m.dinner ? `${m.name} (dinner, 2 portions)` : m.name)).join(", ");
-  return `I'm making these meals this week: ${described}.
-Give me a consolidated shopping list. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Include quantities for solo portions, doubled for dinners.
+  const lines = meals.map(m => {
+    const how = m.fromRecipe
+      ? "recipe ingredients, use quantities as written"
+      : `key ingredients only, estimate quantities for ${m.dinner ? "2 portions" : "1 portion"}`;
+    return `- ${m.name} (${how}): ${m.ingredients.join("; ") || "unknown, infer from the name"}`;
+  });
+  return `I'm making these meals this week:
+${lines.join("\n")}
+Build ONE consolidated shopping list: merge duplicate ingredients across meals and total their quantities. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Tag each item with the meals it's for.
 Return ONLY:
-{"produce":["..."],"protein":["..."],"dairy":["..."],"pantry":["..."]}
+{"produce":[{"item":"2 lb potatoes","for":["Meal name"]}],"protein":[...],"dairy":[...],"pantry":[...]}
 Omit empty categories.`;
 }

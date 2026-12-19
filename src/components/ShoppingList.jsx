@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
-import { fetchShoppingList } from "../api";
+import { fetchShoppingList, cartSignature, loadCart, saveCart } from "../api";
 import { styles } from "../styles";
 
 const SHOP_CATEGORIES = [
@@ -10,62 +10,110 @@ const SHOP_CATEGORIES = [
   { key: "pantry",  label: "PANTRY",  color: "#6a5a3a" },
 ];
 
-export function ShoppingList({ selections }) {
-  const [list,    setList]    = useState(null);
-  const [listKey, setListKey] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [expanded,setExpanded]= useState(false);
+const itemKey = (cat, item) => `${cat}:${item}`;
 
-  const currentKey = useMemo(() => JSON.stringify(selections), [selections]);
-  const stale = list && listKey !== currentKey;
-  const count = Object.values(selections).filter(Boolean).length;
+export function ShoppingList({ selections }) {
+  const [cart,     setCart]     = useState(null); // { signature, list, checked }
+  const [loading,  setLoading]  = useState(false);
+  const [error,    setError]    = useState(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => { loadCart().then(setCart); }, []);
+
+  const signature = useMemo(() => cartSignature(selections), [selections]);
+  const count     = Object.values(selections).filter(Boolean).length;
   if (count === 0) return null;
 
+  const stale = !!cart && cart.signature !== signature;
+  const items = cart ? SHOP_CATEGORIES.flatMap(c => (cart.list[c.key] || []).map(i => itemKey(c.key, i.item))) : [];
+  const remaining = items.filter(k => !cart.checked[k]).length;
+
   async function build() {
-    if (list && !stale) { setExpanded(e => !e); return; }
     setLoading(true);
-    setExpanded(true);
+    setError(null);
     try {
-      setList(await fetchShoppingList(selections));
-      setListKey(currentKey);
+      const list = await fetchShoppingList(selections);
+      // keep check marks for items that survive the rebuild
+      const kept = {};
+      SHOP_CATEGORIES.forEach(c => (list[c.key] || []).forEach(i => {
+        const k = itemKey(c.key, i.item);
+        if (cart?.checked[k]) kept[k] = true;
+      }));
+      const next = { signature, list, checked: kept };
+      setCart(next);
+      saveCart(next);
     } catch (e) {
-      setList({ error: e.message || "Couldn't build list." });
+      setError(e.message || "Couldn't build list.");
     } finally {
       setLoading(false);
     }
   }
 
-  const hasItems = list && !list.error && SHOP_CATEGORIES.some(c => list[c.key]?.length);
+  function toggle(key) {
+    const checked = { ...cart.checked };
+    if (checked[key]) delete checked[key]; else checked[key] = true;
+    const next = { ...cart, checked };
+    setCart(next);
+    saveCart(next);
+  }
+
+  const badge = loading ? "building…" : !cart ? `${count} meal${count > 1 ? "s" : ""}` : `${remaining} to buy`;
 
   return (
     <View style={styles.shoppingCard}>
-      <TouchableOpacity onPress={build} style={styles.shoppingBtn} disabled={loading}>
-        {loading
-          ? <ActivityIndicator size="small" color="#4a7a4a" />
-          : <>
-              <Text style={styles.shoppingBtnText}>
-                {expanded && hasItems ? "▲ Shopping List" : "▼ Build Shopping List"}
-              </Text>
-              <View style={styles.shoppingMeta}>
-                {stale && <Text style={styles.shoppingStale}>outdated</Text>}
-                <Text style={styles.shoppingCount}>{count} meal{count > 1 ? "s" : ""}</Text>
-              </View>
-            </>
-        }
+      <TouchableOpacity onPress={() => setExpanded(e => !e)} style={styles.cartHeader}>
+        <Text style={styles.cartTitle}>Shopping List</Text>
+        <Text style={styles.cartBadge}>{badge}</Text>
+        <Text style={styles.cartChevron}>{expanded ? "▲" : "▼"}</Text>
       </TouchableOpacity>
 
-      {expanded && list?.error && <Text style={styles.shoppingError}>{list.error}</Text>}
+      {expanded && (
+        <View style={styles.cartBody}>
+          {loading && <ActivityIndicator size="small" color="#4a7a4a" style={{ marginVertical: 12 }} />}
 
-      {expanded && hasItems && (
-        <View style={styles.shoppingBody}>
-          {SHOP_CATEGORIES.filter(c => list[c.key]?.length).map(cat => (
-            <View key={cat.key} style={styles.shopCat}>
-              <Text style={[styles.shopCatLabel, { color: cat.color }]}>{cat.label}</Text>
-              {list[cat.key].map((item, i) => (
-                <Text key={i} style={styles.shopItem}>• {item}</Text>
+          {!loading && error && <Text style={styles.shoppingError}>{error}</Text>}
+
+          {!loading && (!cart || error) && (
+            <TouchableOpacity style={styles.cartAction} onPress={build}>
+              <Text style={styles.cartActionText}>{error ? "Try again" : "Build shopping list"}</Text>
+            </TouchableOpacity>
+          )}
+
+          {!loading && cart && (
+            <>
+              <View style={styles.cartNotice}>
+                <Text style={styles.cartNoticeText}>
+                  {stale ? "Your meals changed since this list was built." : "Built from your selected meals and cached recipes."}
+                </Text>
+                <TouchableOpacity style={styles.cartAction} onPress={build}>
+                  <Text style={styles.cartActionText}>{stale ? "Rebuild" : "Refresh"}</Text>
+                </TouchableOpacity>
+              </View>
+
+              {items.length === 0 && <Text style={styles.shopItem}>Nothing to buy.</Text>}
+
+              {SHOP_CATEGORIES.filter(c => cart.list[c.key]?.length).map(cat => (
+                <View key={cat.key} style={styles.shopCat}>
+                  <Text style={[styles.shopCatLabel, { color: cat.color }]}>{cat.label}</Text>
+                  {cart.list[cat.key].map((entry, i) => {
+                    const key  = itemKey(cat.key, entry.item);
+                    const done = !!cart.checked[key];
+                    return (
+                      <TouchableOpacity key={i} style={styles.cartRow} onPress={() => toggle(key)} activeOpacity={0.7}>
+                        <View style={[styles.cartBox, done && styles.cartBoxOn]}>
+                          {done && <Text style={styles.checkmark}>✓</Text>}
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.cartItem, done && styles.cartItemDone]}>{entry.item}</Text>
+                          {entry.for?.length > 0 && <Text style={styles.cartFor}>for {entry.for.join(", ")}</Text>}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               ))}
-            </View>
-          ))}
+            </>
+          )}
         </View>
       )}
     </View>

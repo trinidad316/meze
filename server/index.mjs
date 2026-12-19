@@ -37,6 +37,11 @@ db.exec(`
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS shopping_cart (
+    id   INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS meal_journal (
     name        TEXT PRIMARY KEY,
     note        TEXT NOT NULL DEFAULT '',
@@ -68,6 +73,11 @@ const bumpCooked    = db.prepare(
   `INSERT INTO meal_journal (name, cooked, last_cooked) VALUES (@name, MAX(0, @delta), CURRENT_TIMESTAMP)
    ON CONFLICT(name) DO UPDATE SET cooked = MAX(0, cooked + @delta),
      last_cooked = CASE WHEN @delta > 0 THEN CURRENT_TIMESTAMP ELSE last_cooked END`
+);
+const getCart       = db.prepare(`SELECT data FROM shopping_cart WHERE id = 1`);
+const saveCart      = db.prepare(
+  `INSERT INTO shopping_cart (id, data) VALUES (1, @data)
+   ON CONFLICT(id) DO UPDATE SET data=excluded.data`
 );
 const getAllRatings = db.prepare(`SELECT name, rating FROM meal_ratings ORDER BY rated_at ASC`);
 
@@ -159,6 +169,21 @@ app.post("/api/journal", (req, res) => {
     bumpCooked.run({ name: key, delta: cookedDelta });
   }
   res.json(journalFor(key));
+});
+
+// Shopping cart: one saved list { signature, list, checked }
+app.get("/api/cart", (req, res) => {
+  const row = getCart.get();
+  res.json({ cart: row ? JSON.parse(row.data) : null });
+});
+
+app.put("/api/cart", (req, res) => {
+  const { signature, list, checked } = req.body;
+  if (typeof signature !== "string" || !list || typeof list !== "object") {
+    return res.status(400).json({ error: "signature and list required" });
+  }
+  saveCart.run({ data: JSON.stringify({ signature, list, checked: checked || {} }) });
+  res.json({ ok: true });
 });
 
 app.listen(3001, () => console.log("API proxy + DB running on http://localhost:3001"));

@@ -19,7 +19,7 @@
 2. **Select** — user picks one option per slot; selection persists to `AsyncStorage`
 3. **More** — per-slot API call for 3 fresh options, excluding already-shown (~500 tokens)
 4. **Get Recipe** — full recipe of selected meal (~900 tokens); cached in SQLite `recipes` table by meal name, "NEW RECIPE" regenerates
-5. **Shopping List** — one API call across all selections, returns grouped list by category (~600 tokens)
+5. **Shopping List** — one API call (~1200 tokens) from selected meals' cached recipe ingredients (fallback: key_ingredients); saved in SQLite `shopping_cart` with check marks. Suggestions also see already-selected meals' key_ingredients to encourage reuse
 
 ## Meal Slots
 `breakfast` · `midmorning` · `lunch` · `afternoon` · `dinner` (× 3 days + Sunday extended/lighter)
@@ -36,9 +36,9 @@
 { "prep_time", "appliance", "ingredients", "instructions", "chef_tips", "sjogrens_note" }
 ```
 
-**Shopping list** response:
+**Shopping list** response (items tagged by meal):
 ```json
-{ "produce": ["..."], "protein": ["..."], "dairy": ["..."], "pantry": ["..."] }
+{ "produce": [{ "item": "...", "for": ["meal"] }], "protein": [...], "dairy": [...], "pantry": [...] }
 ```
 
 ## Prefs Shape
