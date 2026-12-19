@@ -195,12 +195,17 @@ export async function clearCart() {
   } catch { /* non-critical */ }
 }
 
+// "for" arrives as meal numbers (1-based); also tolerate names.
+const forNames = (refs, mealNames) => (Array.isArray(refs) ? refs : [])
+  .map(r => (typeof r === "number" ? mealNames[r - 1] : r))
+  .filter(Boolean);
+
 // Accept items as strings or { item, for }; always return { item, for: [] }.
-function normalizeList(raw) {
+function normalizeList(raw, mealNames) {
   const list = {};
   for (const cat of CART_CATEGORIES) {
     const items = (Array.isArray(raw[cat]) ? raw[cat] : [])
-      .map(i => (typeof i === "string" ? { item: i, for: [] } : { item: i?.item, for: Array.isArray(i?.for) ? i.for : [] }))
+      .map(i => (typeof i === "string" ? { item: i, for: [] } : { item: i?.item, for: forNames(i?.for, mealNames) }))
       .filter(i => i.item);
     if (items.length) list[cat] = items;
   }
@@ -220,11 +225,11 @@ export async function fetchShoppingList(selections) {
     };
   }));
 
-  const raw = await callClaude(1200, systemPrompt(), shoppingPrompt(meals));
+  const raw = await callClaude(2500, systemPrompt(), shoppingPrompt(meals));
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new ApiError("The shopping list came back malformed. Please try again.");
   }
-  return normalizeList(raw);
+  return normalizeList(raw, meals.map(m => m.name));
 }
 
 /** Asks Claude for swaps that reduce ingredient variety. Returns { summary, reasoning, changes: [{ key, from, to, reason }] }. */

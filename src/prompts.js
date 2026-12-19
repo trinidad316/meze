@@ -65,18 +65,18 @@ Return ONLY:
  * only have key ingredients, so quantities are estimated (dinners = 2 portions).
  */
 export function shoppingPrompt(meals) {
-  const lines = meals.map(m => {
+  const lines = meals.map((m, i) => {
     const how = m.fromRecipe
       ? "recipe ingredients, use quantities as written"
       : `key ingredients only, estimate quantities for ${m.dinner ? "2 portions" : "1 portion"}`;
-    return `- ${m.name} (${how}): ${m.ingredients.join("; ") || "unknown, infer from the name"}`;
+    return `${i + 1}. ${m.name} (${how}): ${m.ingredients.join("; ") || "unknown, infer from the name"}`;
   });
   return `I'm making these meals this week:
 ${lines.join("\n")}
-Build ONE consolidated shopping list: merge duplicate ingredients across meals and total their quantities. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Tag each item with the meals it's for.
+Build ONE consolidated shopping list: merge duplicate ingredients across meals and total their quantities. Exclude pantry staples (olive oil, salt, pepper, dried herbs, vinegar, garlic — assume I have these). Tag each item with the numbers of the meals it's for.
 Return ONLY:
-{"produce":[{"item":"2 lb potatoes","for":["Meal name"]}],"protein":[...],"dairy":[...],"pantry":[...]}
-Omit empty categories.`;
+{"produce":[{"item":"2 lb potatoes","for":[1,3]}],"protein":[...],"dairy":[...],"pantry":[...]}
+Use meal NUMBERS in "for", never names. Keep item text short. Omit empty categories.`;
 }
 
 /** plan: [{ key, label, name, key_ingredients, active_minutes }]; budgets: { slotKey: maxMinutes } */
