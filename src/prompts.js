@@ -41,17 +41,24 @@ export function optionsPrompt(slotLabel, dayLabel, { exclude = [], planned = [],
   const weekNote = week.length
     ? `Planned on other days: ${describe(week)}. Prefer reusing these ingredients in a different dish so little new needs buying.`
     : "";
+  const prep = isPrep(slotLabel);
   const budgetNote = budget ? `Each option must take ${budget} minutes or less of hands-on time.` : "";
   return `Give 3 ${slotLabel} options for ${dayLabel}. ${budgetNote} ${excludeNote} ${todayNote} ${weekNote}
 Return ONLY a JSON array:
-[{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items to buy"]},...]
-active_minutes = realistic hands-on minutes to make it (integer; for dinners, the 2-portion batch).`;
+${prep
+    ? `[{"name":"...","description":"1 sentence: what it is and which planned meals it helps","active_minutes":20,"keeps":"e.g. 5 days refrigerated","key_ingredients":["2-3 fresh items to buy"]},...]
+active_minutes = realistic hands-on minutes for the whole batch. Suggest homemade versions of staples that are usually store-bought, matched to the planned meals where possible.`
+    : `[{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items to buy"]},...]
+active_minutes = realistic hands-on minutes to make it (integer; for dinners, the 2-portion batch).`}`;
 }
 
 const isDinner = (label) => /dinner/i.test(label);
+const isPrep   = (label) => /meal prep/i.test(label);
 
 export function recipePrompt(mealName, slotLabel) {
-  const portions = isDinner(slotLabel)
+  const portions = isPrep(slotLabel)
+    ? "a make-ahead batch; include in chef_tips how long it keeps, how to store it and how to use it"
+    : isDinner(slotLabel)
     ? "makes 2 portions to eat over 2 days; include a storage and reheating tip in chef_tips that keeps it moist"
     : "solo portion";
   return `Full recipe for "${mealName}" (${slotLabel}, ${portions}).
@@ -85,8 +92,8 @@ export function optimizePrompt(plan, budgets = {}) {
   const limits = Object.entries(budgets).map(([slot, min]) => `${slot} ${min}`).join(", ");
   return `Here is my planned week (slot key [when]: meal (key ingredients)):
 ${lines.join("\n")}
-Time limits (hands-on minutes, weekdays only; Sunday has no limit): ${limits}. Also swap any weekday meal that is over its limit.
-Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Sunday as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
+Time limits (hands-on minutes, weekdays only; Specials have no limit): ${limits}. Also swap any weekday meal that is over its limit.
+Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Specials as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
 Return ONLY:
 {"summary":"ONE short sentence, the verdict only","reasoning":["up to 3 short final notes on what you checked"],"changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
 Use an empty changes array if the plan is already tight. Do your thinking before answering: summary and reasoning must be clean and final, with no second-guessing or self-corrections.`;

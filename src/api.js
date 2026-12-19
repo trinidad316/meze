@@ -219,7 +219,7 @@ export async function fetchShoppingList(selections) {
     const recipe = await cachedRecipe(o.name);
     return {
       name: o.name,
-      dinner: key.endsWith("_dinner") || key === "sunday_extended" || key === "sunday_lighter",
+      dinner: /(^|_)dinner(_|$)/.test(key),
       ingredients: recipe ? recipe.ingredients : o.key_ingredients || [],
       fromRecipe: !!recipe,
     };

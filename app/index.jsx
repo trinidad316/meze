@@ -11,7 +11,7 @@ import { IconButton } from "../src/components/IconButton";
 import { RulesView } from "../src/components/RulesView";
 import { Sheet } from "../src/components/Sheet";
 import { OptimizePlan } from "../src/components/OptimizePlan";
-import { SundaySlots } from "../src/components/SundaySlots";
+import { SpecialsSlots } from "../src/components/SpecialsSlots";
 import { styles } from "../src/styles";
 
 const EMPTY_SLOT = { options: [], loading: false, error: null };
@@ -19,7 +19,7 @@ const EMPTY_SLOT = { options: [], loading: false, error: null };
 export default function MealPlanner() {
   const [activeDay, setActiveDay] = useState(0);
   const [prefs,     setPrefs]     = useState({ selections: {} });
-  // Option lists keyed like selections: "day0_breakfast", "sunday_extended", ...
+  // Option lists keyed like selections: "day0_breakfast", "special_dinner_extended", ...
   const [slotState, setSlotState] = useState({});
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
   const [budgets,   setBudgets]   = useState(DEFAULT_TIME_BUDGETS); // max minutes per slot
@@ -32,7 +32,9 @@ export default function MealPlanner() {
 
   useEffect(() => {
     Promise.all([loadPrefs(), fetchRatings()]).then(([saved, dbRatings]) => {
-      setPrefs({ selections: saved.selections || {} });
+      // drop picks from the old Sunday tab, which no longer exists
+      const selections = Object.fromEntries(Object.entries(saved.selections || {}).filter(([k]) => !k.startsWith("sunday_")));
+      setPrefs({ selections });
       setRatings(dbRatings);
     });
   }, []);
@@ -56,17 +58,17 @@ export default function MealPlanner() {
     await savePrefs(updated);
   }
 
-  // ── Slot actions (days and Sunday share one path) ──
+  // ── Slot actions (days and Specials share one path) ──
 
   async function handleLoad(key, label, dayLabel, more = false) {
     patchSlot(key, s => ({ ...s, loading: true, error: null }));
     try {
       const exclude = more ? getSlot(key).options.map(o => o.name) : [];
-      const dayPrefix = key.slice(0, key.indexOf("_") + 1); // "day0_" or "sunday_"
+      const dayPrefix = key.slice(0, key.indexOf("_") + 1); // "day0_" or "special_"
       const planned = Object.entries(prefs.selections)
         .filter(([k, o]) => o && k !== key)
         .map(([k, o]) => ({ name: o.name, key_ingredients: o.key_ingredients, today: k.startsWith(dayPrefix) }));
-      const budget = key.startsWith("day") ? budgets[key.split("_")[1]] : null; // Sunday has no limit
+      const budget = key.startsWith("day") ? budgets[key.split("_")[1]] : null; // Specials have no limit
       const opts = await fetchOptions(ratings, label, dayLabel, { exclude, planned, budget });
       patchSlot(key, s => ({ options: [...s.options, ...opts], loading: false, error: null }));
     } catch (e) {
@@ -113,7 +115,7 @@ export default function MealPlanner() {
   }
 
   const mealCount = Object.values(prefs.selections).filter(Boolean).length;
-  const isSunday = activeDay === 3;
+  const isSpecials = activeDay === 3;
 
   return (
     <SafeAreaView style={styles.root}>
@@ -159,15 +161,15 @@ export default function MealPlanner() {
         </View>
 
 
-        {isSunday ? (
-          <SundaySlots
+        {isSpecials ? (
+          <SpecialsSlots
             slotState={slotState}
             selections={prefs.selections}
             ratings={ratings}
-            onSelect={(key, opt) => handleSelect(key, opt, "Sunday")}
+            onSelect={(key, opt) => handleSelect(key, opt, "Specials")}
             onUnselect={handleUnselect}
-            onLoad={(key, label) => handleLoad(key, label, "Sunday")}
-            onMore={(key, label) => handleLoad(key, label, "Sunday", true)}
+            onLoad={(key, label) => handleLoad(key, label, "the weekend")}
+            onMore={(key, label) => handleLoad(key, label, "the weekend", true)}
             onRate={handleRate}
           />
         ) : (

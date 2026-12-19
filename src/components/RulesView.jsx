@@ -24,7 +24,7 @@ export function RulesView({ budgets, onChangeBudget }) {
             </TouchableOpacity>
           </View>
         ))}
-        <Text style={styles.budgetNote}>Applies to new suggestions on Day 1-3. Sunday has no limit.</Text>
+        <Text style={styles.budgetNote}>Applies to new suggestions on Day 1-3. Specials have no limit.</Text>
       </View>
 
       <View style={styles.slotCard}>

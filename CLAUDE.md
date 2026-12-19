@@ -22,13 +22,13 @@
 5. **Shopping List** — one API call (up to 2500 output tokens, compact meal-number tags) from selected meals' cached recipe ingredients (fallback: key_ingredients); saved in SQLite `shopping_cart` with check marks. Suggestions also see already-selected meals' key_ingredients to encourage reuse
 
 ## Meal Slots
-`breakfast` · `midmorning` · `lunch` · `afternoon` · `dinner` (× 3 days + Sunday extended/lighter)
+`breakfast` · `midmorning` · `lunch` · `afternoon` · `dinner` (× 3 days) + Specials tab: breakfast/lunch/dinner × extended(~3h)/medium(~1h), plus Meal Prep (homemade staples)
 
 ## API Schemas
 
 **Suggestions** response per option:
 ```json
-{ "id", "name", "description", "active_minutes", "key_ingredients": ["2-3 fresh items"] }
+{ "id", "name", "description", "active_minutes", "keeps" (meal prep only), "key_ingredients": ["2-3 fresh items"] }
 ```
 
 **Recipe** response:
@@ -61,7 +61,7 @@ src/styles.js                colors + StyleSheet
 src/components/MealSlot.jsx
 src/components/RecipeView.jsx
 src/components/ShoppingList.jsx
-src/components/SundaySlots.jsx
+src/components/SpecialsSlots.jsx
 src/components/RulesView.jsx   rules + staples content
 src/components/OptimizePlan.jsx  sparkle-icon popup: suggests swaps, applies them, rebuilds the cart
 src/components/Sheet.jsx       bottom-sheet popup (cart, rules)

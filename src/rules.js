@@ -4,7 +4,7 @@
 // Distinctive "star" ingredients: fine on different days, but not twice on the same day.
 export const ONCE_PER_DAY = ["eggs", "avocado", "salmon", "sauerkraut"];
 
-// Default max hands-on minutes per weekday slot. Editable in the Rules popup; Sunday has no limit.
+// Default max hands-on minutes per weekday slot. Editable in the Rules popup; Specials have no limit.
 export const DEFAULT_TIME_BUDGETS = { breakfast: 30, midmorning: 20, lunch: 30, afternoon: 20, dinner: 75 };
 
 export const RULE_GROUPS = [
@@ -24,7 +24,7 @@ export const RULE_GROUPS = [
   { title: "Breakfast", color: "#E8935A", rules: [
     "The first meal is early, so keep it light, easy to make and small in volume",
     "Example: 3 soft-boiled runny eggs, toast, avocado (add olive oil or mash the avocado generously so the toast isn't dry)",
-    "Exception: the Sunday special breakfast. More time and effort is welcome, and saucy one-pan dishes like shakshuka are ideal",
+    "Exception: Specials. More time and effort is welcome, and saucy one-pan dishes like shakshuka are ideal",
   ]},
   { title: "Dinner & leftovers", color: "#C17B5A", rules: [
     "Every dinner makes 2 portions and lasts 2 days",
@@ -36,6 +36,10 @@ export const RULE_GROUPS = [
     "Neutral staples like chicken, rice, potatoes, lemon, garlic, herbs and leafy greens are fine to repeat any time",
     "Keep the week to few distinct fresh ingredients: reuse them across different dishes, never the same dish twice",
     "Use perishables (fish, herbs, avocado, berries) early in the week; save hardy or shelf-stable ingredients (eggs, cabbage, sauerkraut, canned legumes, carrots) for later days",
+  ]},
+  { title: "Specials & meal prep", color: "#7B9EA6", rules: [
+    "Specials (breakfast, lunch or dinner) can be Extended (~3h) or Medium (~1h) and have no time limit",
+    "Meal prep: homemade versions of staples (hummus, tahini sauce, broth, pickles, dressings) are welcome, even if they take a while; say how long they keep",
   ]},
   { title: "Portions", color: "#9B8B6E", rules: [
     "Lives alone: reuse ingredients across meals",
@@ -57,6 +61,6 @@ export const STAPLES = [
   { name: "Creamy Chicken & Penne", slot: "Dinner", note: "One pan, zucchini and tomatoes in a bone broth cream sauce. Reheats well; heavier on dairy." },
   { name: "Cast Iron Braised Chicken Thighs", slot: "Dinner", note: "Ginger, cinnamon, potatoes. Ideal leftovers; needs an overnight dry brine." },
   { name: "Soft-Boiled Eggs, Toast & Avocado", slot: "Breakfast", note: "3 runny eggs. The model for a light, quick first meal." },
-  { name: "Sauerkraut & Cheese Sandwich", slot: "Breakfast", note: "Quick weekday breakfast, not for Sunday. Press it in the Griddler so the cheese melts; the sauerkraut keeps it moist." },
+  { name: "Sauerkraut & Cheese Sandwich", slot: "Breakfast", note: "Quick weekday breakfast, not for Specials. Press it in the Griddler so the cheese melts; the sauerkraut keeps it moist." },
   { name: "Pan-Seared Chicken Thigh Caesar Wrap", slot: "Lunch", note: "Skip the croutons and warm the tortilla only until soft." },
 ];

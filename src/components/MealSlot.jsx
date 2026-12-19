@@ -20,9 +20,9 @@ function StarRating({ name, rating, onRate }) {
 
 export function MealSlot({
   slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore,
-  contextLabel, defaultExpanded = false, budgetMinutes,
+  contextLabel, defaultExpanded = false, budgetMinutes, meta: metaOverride,
 }) {
-  const meta    = SLOTS.find(s => s.key === slot);
+  const meta    = metaOverride || SLOTS.find(s => s.key === slot);
   const [open, setOpen] = useState(defaultExpanded);
   const options = slotData?.options || [];
   const loading = slotData?.loading || false;
@@ -94,6 +94,7 @@ export function MealSlot({
                         ⏱ {opt.active_minutes} min{budgetMinutes && opt.active_minutes > budgetMinutes ? ` (over ${budgetMinutes})` : ""}
                       </Text>
                     ) : null}
+                    {opt.keeps ? <Text style={styles.optionTime}>🧊 keeps {opt.keeps}</Text> : null}
                     <StarRating name={opt.name} rating={ratings?.[opt.name]} onRate={onRate} />
                   </View>
                 </TouchableOpacity>

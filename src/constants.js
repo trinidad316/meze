@@ -12,4 +12,4 @@ export const SLOTS = [
   { key: "dinner",     label: "Dinner",            color: "#C17B5A" },
 ];
 
-export const DAYS = ["Day 1", "Day 2", "Day 3", "Sunday"];
+export const DAYS = ["Day 1", "Day 2", "Day 3", "Specials"];
