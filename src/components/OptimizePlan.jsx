@@ -9,11 +9,13 @@ export function OptimizePlan({ selections, onApply }) {
   const [skipped, setSkipped] = useState({});   // { [key]: true } swaps the user turned off
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState(null);
+  const [showWhy, setShowWhy] = useState(false);
 
   async function run() {
     setLoading(true);
     setError(null);
     setSkipped({});
+    setShowWhy(false);
     try {
       setResult({ ...(await optimizePlan(selections)), forSelections: selections });
     } catch (e) {
@@ -57,6 +59,15 @@ export function OptimizePlan({ selections, onApply }) {
       {!loading && result && !stale && (
         <>
           {result.summary ? <Text style={styles.shopItem}>{result.summary}</Text> : null}
+
+          {result.reasoning.length > 0 && (
+            <>
+              <TouchableOpacity onPress={() => setShowWhy(w => !w)} style={{ marginTop: 6 }}>
+                <Text style={styles.cartActionText}>{showWhy ? "▲ Hide reasoning" : "▼ Show reasoning"}</Text>
+              </TouchableOpacity>
+              {showWhy && result.reasoning.map((r, i) => <Text key={i} style={styles.cartFor}>• {r}</Text>)}
+            </>
+          )}
 
           {result.changes.length === 0 && <Text style={[styles.shopItem, { marginTop: 12 }]}>Your plan is already tight. No swaps needed.</Text>}
 

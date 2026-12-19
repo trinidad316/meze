@@ -84,6 +84,6 @@ export function optimizePrompt(plan) {
 ${lines.join("\n")}
 Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Sunday as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
 Return ONLY:
-{"summary":"1-2 sentences","changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
-Use an empty changes array if the plan is already tight.`;
+{"summary":"ONE short sentence, the verdict only","reasoning":["up to 3 short final notes on what you checked"],"changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items"]},"reason":"short"}]}
+Use an empty changes array if the plan is already tight. Do your thinking before answering: summary and reasoning must be clean and final, with no second-guessing or self-corrections.`;
 }

@@ -224,7 +224,7 @@ export async function fetchShoppingList(selections) {
   return normalizeList(raw);
 }
 
-/** Asks Claude for swaps that reduce ingredient variety. Returns { summary, changes: [{ key, from, to, reason }] }. */
+/** Asks Claude for swaps that reduce ingredient variety. Returns { summary, reasoning, changes: [{ key, from, to, reason }] }. */
 export async function optimizePlan(selections) {
   const plan = Object.entries(selections)
     .filter(([, o]) => o)
@@ -241,5 +241,6 @@ export async function optimizePlan(selections) {
       to: { ...c.to, id: slugify(c.to.name), key_ingredients: c.to.key_ingredients || [] },
       reason: c.reason || "",
     }));
-  return { summary: raw.summary || "", changes };
+  const reasoning = (Array.isArray(raw.reasoning) ? raw.reasoning : [raw.reasoning]).filter(r => typeof r === "string" && r);
+  return { summary: raw.summary || "", reasoning, changes };
 }
