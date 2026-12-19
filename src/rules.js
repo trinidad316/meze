@@ -1,6 +1,9 @@
 // Single source of truth for the rules. Rendered on the Rules tab and
 // folded into every prompt by src/prompts.js.
 
+// Distinctive "star" ingredients: fine on different days, but not twice on the same day.
+export const ONCE_PER_DAY = ["eggs", "avocado", "salmon", "sauerkraut"];
+
 export const RULE_GROUPS = [
   { title: "Texture", color: "#7B9EA6", rules: [
     "Everything moist, tender and easy to swallow (Sjögren's)",
@@ -24,6 +27,12 @@ export const RULE_GROUPS = [
     "Every dinner makes 2 portions and lasts 2 days",
     "It must reheat moist: braises, sauced dishes and stews over seared or crisp things",
     "No croutons, crispy edges or anything that dries out overnight",
+  ]},
+  { title: "Variety & waste", color: "#6B9E6B", rules: [
+    `Use at most once per day (repeating them on other days is fine): ${ONCE_PER_DAY.join(", ")}`,
+    "Neutral staples like chicken, rice, potatoes, lemon, garlic, herbs and leafy greens are fine to repeat any time",
+    "Keep the week to few distinct fresh ingredients: reuse them across different dishes, never the same dish twice",
+    "Use perishables (fish, herbs, avocado, berries) early in the week; save hardy or shelf-stable ingredients (eggs, cabbage, sauerkraut, canned legumes, carrots) for later days",
   ]},
   { title: "Portions", color: "#9B8B6E", rules: [
     "Lives alone: reuse ingredients across meals",

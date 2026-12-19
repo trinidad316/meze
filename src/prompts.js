@@ -1,4 +1,4 @@
-import { RULE_GROUPS, STAPLES } from "./rules";
+import { RULE_GROUPS, STAPLES, ONCE_PER_DAY } from "./rules";
 
 // Single source of truth for everything the model is told about the user.
 
@@ -24,13 +24,24 @@ USER DISLIKED (1-2★ — avoid these and similar): ${list(disliked)}`
   return `${PROFILE}${ratings}\n${JSON_ONLY}`;
 }
 
-/** planned: [{ name, key_ingredients }] — meals already picked for the week. */
+const describe = (meals) => meals.map(m => `${m.name} (${(m.key_ingredients || []).join(", ")})`).join("; ");
+
+/** planned: [{ name, key_ingredients, today }] — meals already picked this week. */
 export function optionsPrompt(slotLabel, dayLabel, exclude = [], planned = []) {
-  const excludeNote = exclude.length ? `Exclude: ${exclude.join(", ")}.` : "";
-  const plannedNote = planned.length
-    ? `Already in the cart this week: ${planned.map(m => `${m.name} (${(m.key_ingredients || []).join(", ")})`).join("; ")}. Prefer options that reuse these ingredients so little new needs buying.`
+  const skip = [...exclude, ...planned.map(m => m.name)];
+  const excludeNote = skip.length ? `Exclude: ${skip.join(", ")}.` : "";
+  const today = planned.filter(m => m.today);
+  const week  = planned.filter(m => !m.today);
+  // Which once-per-day ingredients are already used today (matches "egg" in "eggs", etc.)
+  const text = today.map(m => [m.name, ...(m.key_ingredients || [])].join(" ").toLowerCase()).join(" ");
+  const used = ONCE_PER_DAY.filter(w => text.includes(w.replace(/s$/, "")));
+  const todayNote = today.length
+    ? `Already planned today: ${describe(today)}.${used.length ? ` Already used today, so do NOT use again: ${used.join(", ")}.` : ""}`
     : "";
-  return `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote} ${plannedNote}
+  const weekNote = week.length
+    ? `Planned on other days: ${describe(week)}. Prefer reusing these ingredients in a different dish so little new needs buying.`
+    : "";
+  return `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote} ${todayNote} ${weekNote}
 Return ONLY a JSON array:
 [{"name":"...","description":"1 appetizing sentence","key_ingredients":["2-3 fresh items to buy"]},...]`;
 }

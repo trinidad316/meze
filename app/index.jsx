@@ -49,9 +49,10 @@ export default function MealPlanner() {
     patchSlot(key, s => ({ ...s, loading: true, error: null }));
     try {
       const exclude = more ? getSlot(key).options.map(o => o.name) : [];
+      const dayPrefix = key.slice(0, key.indexOf("_") + 1); // "day0_" or "sunday_"
       const planned = Object.entries(prefs.selections)
         .filter(([k, o]) => o && k !== key)
-        .map(([, o]) => ({ name: o.name, key_ingredients: o.key_ingredients }));
+        .map(([k, o]) => ({ name: o.name, key_ingredients: o.key_ingredients, today: k.startsWith(dayPrefix) }));
       const opts = await fetchOptions(ratings, label, dayLabel, exclude, planned);
       patchSlot(key, s => ({ options: [...s.options, ...opts], loading: false, error: null }));
     } catch (e) {
