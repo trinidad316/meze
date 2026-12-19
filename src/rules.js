@@ -4,6 +4,9 @@
 // Distinctive "star" ingredients: fine on different days, but not twice on the same day.
 export const ONCE_PER_DAY = ["eggs", "avocado", "salmon", "sauerkraut"];
 
+// Default max hands-on minutes per weekday slot. Editable in the Rules popup; Sunday has no limit.
+export const DEFAULT_TIME_BUDGETS = { breakfast: 30, midmorning: 20, lunch: 30, afternoon: 20, dinner: 75 };
+
 export const RULE_GROUPS = [
   { title: "Texture", color: "#7B9EA6", rules: [
     "Everything moist, tender and easy to swallow (Sjögren's)",
@@ -19,7 +22,7 @@ export const RULE_GROUPS = [
     "Tangy fermented foods like sauerkraut are welcome",
   ]},
   { title: "Breakfast", color: "#E8935A", rules: [
-    "The first meal is early, so keep it light: easy to make (about 10 minutes) and small in volume",
+    "The first meal is early, so keep it light, easy to make and small in volume",
     "Example: 3 soft-boiled runny eggs, toast, avocado (add olive oil or mash the avocado generously so the toast isn't dry)",
     "Exception: the Sunday special breakfast. More time and effort is welcome, and saucy one-pan dishes like shakshuka are ideal",
   ]},

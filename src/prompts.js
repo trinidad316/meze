@@ -27,7 +27,7 @@ USER DISLIKED (1-2★ — avoid these and similar): ${list(disliked)}`
 const describe = (meals) => meals.map(m => `${m.name} (${(m.key_ingredients || []).join(", ")})`).join("; ");
 
 /** planned: [{ name, key_ingredients, today }] — meals already picked this week. */
-export function optionsPrompt(slotLabel, dayLabel, exclude = [], planned = []) {
+export function optionsPrompt(slotLabel, dayLabel, { exclude = [], planned = [], budget = null } = {}) {
   const skip = [...exclude, ...planned.map(m => m.name)];
   const excludeNote = skip.length ? `Exclude: ${skip.join(", ")}.` : "";
   const today = planned.filter(m => m.today);
@@ -41,7 +41,8 @@ export function optionsPrompt(slotLabel, dayLabel, exclude = [], planned = []) {
   const weekNote = week.length
     ? `Planned on other days: ${describe(week)}. Prefer reusing these ingredients in a different dish so little new needs buying.`
     : "";
-  return `Give 3 ${slotLabel} options for ${dayLabel}. ${excludeNote} ${todayNote} ${weekNote}
+  const budgetNote = budget ? `Each option must take ${budget} minutes or less of hands-on time.` : "";
+  return `Give 3 ${slotLabel} options for ${dayLabel}. ${budgetNote} ${excludeNote} ${todayNote} ${weekNote}
 Return ONLY a JSON array:
 [{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items to buy"]},...]
 active_minutes = realistic hands-on minutes to make it (integer; for dinners, the 2-portion batch).`;
@@ -78,11 +79,13 @@ Return ONLY:
 Omit empty categories.`;
 }
 
-/** plan: [{ key, label, name, key_ingredients }] */
-export function optimizePrompt(plan) {
-  const lines = plan.map(m => `- ${m.key} [${m.label}]: ${m.name} (${(m.key_ingredients || []).join(", ")})`);
+/** plan: [{ key, label, name, key_ingredients, active_minutes }]; budgets: { slotKey: maxMinutes } */
+export function optimizePrompt(plan, budgets = {}) {
+  const lines = plan.map(m => `- ${m.key} [${m.label}]: ${m.name} (${(m.key_ingredients || []).join(", ")}${m.active_minutes ? `, ${m.active_minutes} min` : ""})`);
+  const limits = Object.entries(budgets).map(([slot, min]) => `${slot} ${min}`).join(", ");
   return `Here is my planned week (slot key [when]: meal (key ingredients)):
 ${lines.join("\n")}
+Time limits (hands-on minutes, weekdays only; Sunday has no limit): ${limits}. Also swap any weekday meal that is over its limit.
 Goal: cut the number of distinct fresh ingredients, and fix any once-per-day ingredient (${ONCE_PER_DAY.join(", ")}) used in two meals on the same day. Swap a meal only when it clearly helps; keep good meals as they are. A replacement must fit its slot (breakfast light and quick, dinners make 2 portions and reheat moist, Sunday as labeled), must not repeat any planned dish, and should reuse ingredients already in the plan.
 Return ONLY:
 {"summary":"ONE short sentence, the verdict only","reasoning":["up to 3 short final notes on what you checked"],"changes":[{"key":"day1_lunch","to":{"name":"...","description":"1 appetizing sentence","active_minutes":15,"key_ingredients":["2-3 fresh items"]},"reason":"short"}]}

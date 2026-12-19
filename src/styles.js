@@ -49,6 +49,7 @@ export const styles = StyleSheet.create({
   optionName:        { fontSize: 15, fontWeight: "600", color: C.textPrimary, marginBottom: 3 },
   optionNameSelected:{ color: "#3d7a3d" },
   optionTime:        { fontSize: 12, color: C.textMuted, marginTop: 3, fontWeight: "600" },
+  optionTimeOver:    { color: C.terracotta },
   optionDesc:        { fontSize: 13, color: C.textSecondary, lineHeight: 18 },
 
   starRow:   { flexDirection: "row", gap: 4, marginTop: 6 },
@@ -125,4 +126,11 @@ export const styles = StyleSheet.create({
   modalTitle:    { flex: 1, fontSize: 16, fontWeight: "700", color: C.textPrimary },
   modalSub:      { fontSize: 12, color: C.textMuted },
   modalBody:     { padding: 16 },
+
+  budgetRow:   { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8, gap: 10 },
+  budgetLabel: { flex: 1, fontSize: 13, fontWeight: "600" },
+  budgetValue: { width: 64, textAlign: "center", fontSize: 14, fontWeight: "600", color: C.textPrimary },
+  budgetBtn:   { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
+  budgetBtnText:{ fontSize: 16, color: C.textSecondary, fontWeight: "700", lineHeight: 18 },
+  budgetNote:  { fontSize: 11, color: C.textMuted, paddingHorizontal: 14, paddingBottom: 10 },
 });

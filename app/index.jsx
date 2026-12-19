@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { View, Text, Image, TouchableOpacity, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SLOTS, DAYS } from "../src/constants";
-import { loadPrefs, savePrefs } from "../src/storage";
+import { loadPrefs, savePrefs, loadBudgets, saveBudgets } from "../src/storage";
+import { DEFAULT_TIME_BUDGETS } from "../src/rules";
 import { fetchOptions, fetchRatings, logMealSelection, rateMeal, clearCart } from "../src/api";
 import { MealSlot } from "../src/components/MealSlot";
 import { ShoppingList } from "../src/components/ShoppingList";
@@ -21,6 +22,7 @@ export default function MealPlanner() {
   // Option lists keyed like selections: "day0_breakfast", "sunday_extended", ...
   const [slotState, setSlotState] = useState({});
   const [ratings,   setRatings]   = useState({}); // { [mealName]: 1-5 }
+  const [budgets,   setBudgets]   = useState(DEFAULT_TIME_BUDGETS); // max minutes per slot
   const [cartOpen,  setCartOpen]  = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [optimizeOpen, setOptimizeOpen] = useState(false);
@@ -34,6 +36,14 @@ export default function MealPlanner() {
       setRatings(dbRatings);
     });
   }, []);
+
+  useEffect(() => { loadBudgets().then(setBudgets); }, []);
+
+  function handleBudget(slotKey, minutes) {
+    const next = { ...budgets, [slotKey]: minutes };
+    setBudgets(next);
+    saveBudgets(next);
+  }
 
   const getSlot = (key) => slotState[key] || EMPTY_SLOT;
 
@@ -56,7 +66,8 @@ export default function MealPlanner() {
       const planned = Object.entries(prefs.selections)
         .filter(([k, o]) => o && k !== key)
         .map(([k, o]) => ({ name: o.name, key_ingredients: o.key_ingredients, today: k.startsWith(dayPrefix) }));
-      const opts = await fetchOptions(ratings, label, dayLabel, exclude, planned);
+      const budget = key.startsWith("day") ? budgets[key.split("_")[1]] : null; // Sunday has no limit
+      const opts = await fetchOptions(ratings, label, dayLabel, { exclude, planned, budget });
       patchSlot(key, s => ({ options: [...s.options, ...opts], loading: false, error: null }));
     } catch (e) {
       patchSlot(key, s => ({ ...s, loading: false, error: e.message }));
@@ -167,6 +178,7 @@ export default function MealPlanner() {
                 key={`${activeDay}_${slot.key}`}
                 slot={slot.key}
                 slotData={getSlot(key)}
+                budgetMinutes={budgets[slot.key]}
                 selected={prefs.selections[key]}
                 ratings={ratings}
                 onSelect={(opt) => handleSelect(key, opt, DAYS[activeDay], slot.key)}
@@ -184,11 +196,11 @@ export default function MealPlanner() {
       <ShoppingList key={cartKey} selections={prefs.selections} visible={cartOpen} onClose={() => setCartOpen(false)} buildToken={buildToken} />
 
       <Sheet visible={optimizeOpen} onClose={() => setOptimizeOpen(false)} title="Optimize plan">
-        <OptimizePlan selections={prefs.selections} onApply={handleOptimizeApply} />
+        <OptimizePlan selections={prefs.selections} budgets={budgets} onApply={handleOptimizeApply} />
       </Sheet>
 
       <Sheet visible={rulesOpen} onClose={() => setRulesOpen(false)} title="Rules & Staples">
-        <RulesView />
+        <RulesView budgets={budgets} onChangeBudget={handleBudget} />
       </Sheet>
     </SafeAreaView>
   );

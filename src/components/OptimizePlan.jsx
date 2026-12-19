@@ -4,7 +4,7 @@ import { optimizePlan } from "../api";
 import { planLabel, applyChanges, dayOf } from "../plan";
 import { styles } from "../styles";
 
-export function OptimizePlan({ selections, onApply }) {
+export function OptimizePlan({ selections, budgets, onApply }) {
   const [result,  setResult]  = useState(null); // { summary, changes, forSelections }
   const [skipped, setSkipped] = useState({});   // { [key]: true } swaps the user turned off
   const [loading, setLoading] = useState(false);
@@ -17,7 +17,7 @@ export function OptimizePlan({ selections, onApply }) {
     setSkipped({});
     setShowWhy(false);
     try {
-      setResult({ ...(await optimizePlan(selections)), forSelections: selections });
+      setResult({ ...(await optimizePlan(selections, budgets)), forSelections: selections });
     } catch (e) {
       setError(e.message || "Couldn't optimize the plan.");
     } finally {

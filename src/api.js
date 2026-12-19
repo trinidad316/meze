@@ -127,8 +127,8 @@ export async function updateJournal(name, changes) {
 
 // ── Claude-backed calls ──
 
-export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = [], planned = []) {
-  const options = await callClaude(500, systemPrompt(ratingLists(ratings)), optionsPrompt(slotLabel, dayLabel, exclude, planned));
+export async function fetchOptions(ratings, slotLabel, dayLabel, { exclude = [], planned = [], budget = null } = {}) {
+  const options = await callClaude(500, systemPrompt(ratingLists(ratings)), optionsPrompt(slotLabel, dayLabel, { exclude, planned, budget }));
   if (!Array.isArray(options) || !options.length) {
     throw new ApiError("No suggestions came back. Please try again.");
   }
@@ -228,11 +228,11 @@ export async function fetchShoppingList(selections) {
 }
 
 /** Asks Claude for swaps that reduce ingredient variety. Returns { summary, reasoning, changes: [{ key, from, to, reason }] }. */
-export async function optimizePlan(selections) {
+export async function optimizePlan(selections, budgets = {}) {
   const plan = Object.entries(selections)
     .filter(([, o]) => o)
-    .map(([key, o]) => ({ key, label: planLabel(key), name: o.name, key_ingredients: o.key_ingredients }));
-  const raw = await callClaude(1000, systemPrompt(), optimizePrompt(plan));
+    .map(([key, o]) => ({ key, label: planLabel(key), name: o.name, key_ingredients: o.key_ingredients, active_minutes: o.active_minutes }));
+  const raw = await callClaude(1000, systemPrompt(), optimizePrompt(plan, budgets));
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.changes)) {
     throw new ApiError("The optimizer's answer was malformed. Please try again.");
   }

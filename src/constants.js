@@ -1,4 +1,5 @@
 export const PREFS_KEY    = "med_diet_prefs";
+export const BUDGETS_KEY  = "meze_time_budgets";
 export const DB_URL       = "http://localhost:3001";
 export const API_URL      = `${DB_URL}/api/claude`;
 export const CLAUDE_MODEL = "claude-sonnet-4-6";

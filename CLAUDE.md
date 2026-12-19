@@ -52,10 +52,10 @@ Ratings (`{ name: stars }`) live in SQLite; last 10 favorites/liked/disliked are
 app/_layout.jsx              root layout (expo-router)
 app/index.jsx                MealPlanner screen — imports from src/
 src/constants.js             SLOTS, DAYS, model/API constants
-src/rules.js                 rules + staples (gear icon popup, feeds prompts)
+src/rules.js                 rules + staples + default time budgets (gear icon popup, feeds prompts)
 src/plan.js                  plan helpers: slot labels, applying swaps
 src/prompts.js               system/user prompt builders (profile built from rules.js)
-src/storage.js               loadPrefs, savePrefs (AsyncStorage)
+src/storage.js               loadPrefs, savePrefs, loadBudgets, saveBudgets (AsyncStorage; time limits key `meze_time_budgets`)
 src/api.js                   fetchOptions, fetchRecipe, fetchShoppingList
 src/styles.js                colors + StyleSheet
 src/components/MealSlot.jsx

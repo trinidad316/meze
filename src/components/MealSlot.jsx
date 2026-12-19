@@ -20,7 +20,7 @@ function StarRating({ name, rating, onRate }) {
 
 export function MealSlot({
   slot, slotData, selected, ratings, onSelect, onUnselect, onRate, onLoad, onMore,
-  contextLabel, defaultExpanded = false,
+  contextLabel, defaultExpanded = false, budgetMinutes,
 }) {
   const meta    = SLOTS.find(s => s.key === slot);
   const [open, setOpen] = useState(defaultExpanded);
@@ -89,7 +89,11 @@ export function MealSlot({
                   <View style={styles.optionText}>
                     <Text style={[styles.optionName, isSelected && styles.optionNameSelected]}>{opt.name}</Text>
                     <Text style={styles.optionDesc}>{opt.description}</Text>
-                    {opt.active_minutes ? <Text style={styles.optionTime}>⏱ {opt.active_minutes} min</Text> : null}
+                    {opt.active_minutes ? (
+                      <Text style={[styles.optionTime, budgetMinutes && opt.active_minutes > budgetMinutes && styles.optionTimeOver]}>
+                        ⏱ {opt.active_minutes} min{budgetMinutes && opt.active_minutes > budgetMinutes ? ` (over ${budgetMinutes})` : ""}
+                      </Text>
+                    ) : null}
                     <StarRating name={opt.name} rating={ratings?.[opt.name]} onRate={onRate} />
                   </View>
                 </TouchableOpacity>
