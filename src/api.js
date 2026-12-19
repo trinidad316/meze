@@ -63,6 +63,9 @@ async function dbRequest(path, { method = "GET", body } = {}) {
   return res.json();
 }
 
+// Hands-on minutes as a positive integer, or null when the model didn't give a usable one.
+const toMinutes = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
+
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // ── Meal history / ratings (non-critical: failures never block the UI) ──
@@ -130,7 +133,7 @@ export async function fetchOptions(ratings, slotLabel, dayLabel, exclude = [], p
     throw new ApiError("No suggestions came back. Please try again.");
   }
   // Ids derive from the name so they stay unique across "More options" calls.
-  return options.filter(o => o?.name).map(o => ({ ...o, id: slugify(o.name) }));
+  return options.filter(o => o?.name).map(o => ({ ...o, id: slugify(o.name), active_minutes: toMinutes(o.active_minutes) }));
 }
 
 const isRecipe = (r) => r && Array.isArray(r.ingredients) && Array.isArray(r.instructions);
@@ -238,7 +241,7 @@ export async function optimizePlan(selections) {
     .map(c => ({
       key: c.key,
       from: selections[c.key],
-      to: { ...c.to, id: slugify(c.to.name), key_ingredients: c.to.key_ingredients || [] },
+      to: { ...c.to, id: slugify(c.to.name), active_minutes: toMinutes(c.to.active_minutes), key_ingredients: c.to.key_ingredients || [] },
       reason: c.reason || "",
     }));
   const reasoning = (Array.isArray(raw.reasoning) ? raw.reasoning : [raw.reasoning]).filter(r => typeof r === "string" && r);

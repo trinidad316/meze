@@ -48,6 +48,7 @@ export const styles = StyleSheet.create({
   optionText:        { flex: 1 },
   optionName:        { fontSize: 15, fontWeight: "600", color: C.textPrimary, marginBottom: 3 },
   optionNameSelected:{ color: "#3d7a3d" },
+  optionTime:        { fontSize: 12, color: C.textMuted, marginTop: 3, fontWeight: "600" },
   optionDesc:        { fontSize: 13, color: C.textSecondary, lineHeight: 18 },
 
   starRow:   { flexDirection: "row", gap: 4, marginTop: 6 },

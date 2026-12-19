@@ -28,7 +28,7 @@
 
 **Suggestions** response per option:
 ```json
-{ "id", "name", "description", "key_ingredients": ["2-3 fresh items"] }
+{ "id", "name", "description", "active_minutes", "key_ingredients": ["2-3 fresh items"] }
 ```
 
 **Recipe** response:
@@ -43,7 +43,7 @@
 
 ## Prefs Shape
 ```js
-{ selections: { "day0_breakfast": { id, name, description, key_ingredients }, ... } }
+{ selections: { "day0_breakfast": { id, name, description, active_minutes, key_ingredients }, ... } }
 ```
 Ratings (`{ name: stars }`) live in SQLite; last 10 favorites/liked/disliked are derived from them and injected into the system prompt.
 
